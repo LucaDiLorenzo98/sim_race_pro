@@ -39,5 +39,11 @@ export function parts(role: string): Part[] {
   return list;
 }
 
+/** Each solid of a role by itself, left to right. */
+export function lumps(role: string): THREE.BufferGeometry[] {
+  const middle = (g: THREE.BufferGeometry) => { g.computeBoundingBox(); return g.boundingBox!.min.x + g.boundingBox!.max.x; };
+  return data.meshes.filter((m) => m.role === role).map(geometry).sort((a, b) => middle(a) - middle(b));
+}
+
 export const has = (role: string) => data.meshes.some((m) => m.role === role);
 export const GEOMETRY = data.geometry;

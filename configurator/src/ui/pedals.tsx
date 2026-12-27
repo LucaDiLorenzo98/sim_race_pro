@@ -17,7 +17,7 @@ export function PedalsPanel() {
   const setLook = (change: Partial<PedalLook>, what: string) =>
     a.setLooks((l) => ({ ...l, pedals: { ...l.pedals, [id]: { ...l.pedals[id], ...change } } }), `pedal ${id} ${what}`);
   const force = v[`${id}.mode`] === 1;
-  const own = look.style !== 'long' && look.style !== 'short' ? look.style : null;
+  const own = look.style === 'ribbed' || look.style === 'drilled' || look.style === 'rally' ? look.style : null;
   return <>
     <Choice label="Pedale" value={id} options={PEDALS.map((p) => [p, PEDAL_NAMES[p]])} onChange={(p) => { a.pedal = p; a.changed(); }} />
     {id === 'clutch' && <Toggle id="installed" label="Modulo frizione montato" on={look.installed} onChange={(installed) => setLook({ installed }, 'installed')} />}

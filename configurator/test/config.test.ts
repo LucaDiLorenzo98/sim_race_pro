@@ -13,7 +13,7 @@ test('a saved file reads back the same', () => {
 test('damaged files lose only what cannot be read', () => {
   for (const bad of [null, 3, [], 'x', {}, { profiles: 'no' }, { profiles: [null, { values: 4 }] }]) expect(readConfig(bad).profiles.length).toBeGreaterThan(0);
   const c = readConfig({
-    active: 'zz',
+    version: 2, active: 'zz',
     profiles: [
       { id: 'a', name: 'Uno', game: 'Tetris', values: { 'ffb.gain': 99, 'steer.range_deg': 'x', 'motor.enable': 1, nonsense: 4 } },
       { id: 'a', name: '', values: {} },
@@ -66,5 +66,16 @@ test('button sheet escapes what the user typed', () => {
   looks.buttons[0].text = '<&>"';
   const svg = buttonSheet(looks);
   expect(svg).toContain('&#60;&#38;&#62;&#34;');
-  expect(svg.match(/<circle/g)).toHaveLength(12);
+  expect(svg.match(/<circle/g)).toHaveLength(11);
+});
+
+test('a version 1 file keeps its profiles but not the old wheel’s buttons', () => {
+  const old = { ...defaultConfig(), version: 1 };
+  old.looks.buttons[0].text = 'OLD';
+  old.looks.trim = '#00ff00';
+  const c = readConfig(old);
+  expect(c.version).toBe(2);
+  expect(c.looks.buttons).toEqual(defaultConfig().looks.buttons);
+  expect(c.looks.trim).toBe('#00ff00');
+  expect(c.profiles).toEqual(old.profiles);
 });

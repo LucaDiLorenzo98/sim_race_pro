@@ -1,11 +1,14 @@
 import type { ParamKey } from './device/params';
 import { Act } from './device/protocol';
 
-/** The wheel's inputs in the board's order: the index is the bit in Live.inputs. */
+export const KNOBS = [1, 2, 3, 4];
+
+/** The wheel's inputs in the board's order: the index is the bit in Live.inputs.
+ * The wheel has 11 buttons: the twelfth input is a spare without a button. */
 export const INPUTS: { id: string; name: string }[] = [
   ...Array.from({ length: 12 }, (_, i) => ({ id: `btn${i + 1}`, name: `Pulsante ${i + 1}` })),
   { id: 'paddle_left', name: 'Paletta sinistra' }, { id: 'paddle_right', name: 'Paletta destra' },
-  ...[1, 2, 3].flatMap((n) => [
+  ...KNOBS.flatMap((n) => [
     { id: `enc${n}_cw`, name: `Manopola ${n}, a destra` }, { id: `enc${n}_ccw`, name: `Manopola ${n}, a sinistra` },
     { id: `enc${n}_push`, name: `Manopola ${n}, premuta` },
   ]),

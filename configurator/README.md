@@ -41,16 +41,17 @@ Both host scripts write `host/build/SimRacePro2.exe`, a single file with the int
 
 ## Change the 3D model
 
-`tools/model-v1.json` says which solids of the CAD are the wheel, each button, each pedal arm and so on.
+`tools/model-v2.json` says which solids of the CAD are the wheel, each button, each pedal arm and so on.
 For a new CAD, write a new manifest and convert; no code changes:
 
 ```
 pip install cadquery-ocp==7.9.3.1.1
-python tools/build-model.py tools/model-v1.json <folder with the STEP files>
+python tools/build-model.py tools/model-v2.json <folder with the STEP files>
 ```
 
-The present model is the v1 CAD. It has 11 of the 12 buttons, no knobs and the small v1 display, which
-shows the 5" screen's contents.
+The present model is the v2 made from the original STEP files: 11 buttons, 4 knobs, 14 rev lights, the 5"
+screen, a load cell on the brake. It is not final. `tools/model-v1.json` still converts the v1 CAD.
+A role followed by a pedal's name, as in `pedal.spring.brake`, is a part only that pedal has.
 
 ## Change the settings list
 

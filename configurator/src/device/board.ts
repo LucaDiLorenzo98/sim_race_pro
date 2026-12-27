@@ -46,6 +46,8 @@ interface Pending { cmd: number; seq: number; done: (payload: Uint8Array) => voi
 export class Board {
   onLive: (live: Live) => void = () => {};
   hello: Hello | null = null;
+  /** Settings this board has: an older firmware may lack the newest. */
+  readonly known = new Set<ParamKey>();
   private seq = 0;
   private pending: Pending | null = null;
   private queue: Promise<unknown> = Promise.resolve();
@@ -105,14 +107,15 @@ export class Board {
       if (!entries.length) return values;
       for (const e of entries) {
         const key = KEY_BY_ID.get(e.id);
-        if (key) values[key] = e.value;
+        if (key) { values[key] = e.value; this.known.add(key); }
       }
       id = entries[entries.length - 1].id + 1;
     }
   }
 
   async set(values: Partial<Values>): Promise<void> {
-    for (const frame of entryGroups(values)) await this.request(Cmd.ParamSet, encodeEntries(frame));
+    const mine = Object.fromEntries(Object.entries(values).filter(([k]) => this.known.has(k as ParamKey)));
+    for (const frame of entryGroups(mine)) await this.request(Cmd.ParamSet, encodeEntries(frame));
   }
 
   async save(): Promise<void> { await this.request(Cmd.Save, undefined, 3000); }

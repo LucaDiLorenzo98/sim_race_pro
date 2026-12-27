@@ -5,9 +5,10 @@ import type { Live, Telemetry } from '../device/protocol';
 import type { Values } from '../device/board';
 import { BUTTON_COUNT, FACES, PEDALS, type ButtonLook, type Looks, type PedalId, type PedalLook } from '../config';
 import { ICONS } from '../icons';
-import { DASH, drawDash } from './dash';
+import { KNOBS, inputBit } from '../inputs';
+import { DASH, LED_COUNT, drawDash, ledColor, revLights } from './dash';
 import { faceGeometry } from './faces';
-import { GEOMETRY as G, parts } from './model';
+import { GEOMETRY as G, lumps, parts } from './model';
 
 export type View = 'wheel' | 'pedals' | 'all';
 /** What a click can land on: an input ('btn3', 'paddle_left') or a pedal. */
@@ -15,6 +16,9 @@ export type Target = { kind: 'input'; id: string } | { kind: 'pedal'; id: PedalI
 
 const material = (color: THREE.ColorRepresentation, rough = 0.55, metal = 0.05) =>
   new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
+
+/** A role's own part for one pedal, else the one all pedals share. */
+const roleOf = (role: string, pedal: PedalId) => (parts(`${role}.${pedal}`).length ? `${role}.${pedal}` : role);
 
 function solid(role: string, override?: THREE.Material): THREE.Group {
   const g = new THREE.Group();
@@ -62,6 +66,7 @@ interface PedalNode {
 
 const vec = (yz: number[]) => new THREE.Vector2(yz[0], yz[1]); // (y, z)
 const PIVOT = vec(G.pedal_pivot), ANCHOR = vec(G.piston_anchor), EYE = vec(G.piston_eye);
+const RING = 10; // mm, radius of the mark around the selected control
 const REST = EYE.clone().sub(ANCHOR);
 
 export class RigScene {
@@ -79,6 +84,9 @@ export class RigScene {
   private grip = material('#17181a', 0.75);
   private wheelFace = material('#17181a', 0.5);
   private buttons: ButtonNode[] = [];
+  private knobs: { group: THREE.Group; turn: number; shown: number; press: number }[] = [];
+  private leds: THREE.MeshStandardMaterial[] = [];
+  private inputs = 0;
   private paddles: { id: string; group: THREE.Group; press: number }[] = [];
   private pedals = {} as Record<PedalId, PedalNode>;
   private pedalsRoot = new THREE.Group();
@@ -96,8 +104,8 @@ export class RigScene {
   constructor(private canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(2, devicePixelRatio));
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    this.renderer.toneMappingExposure = 0.9;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.scene.environment = new THREE.PMREMGenerator(this.renderer).fromScene(new RoomEnvironment(), 0.03).texture;
@@ -122,10 +130,12 @@ export class RigScene {
     this.dashTexture.colorSpace = THREE.SRGBColorSpace;
 
     this.buildWheel();
+    this.buildKnobs();
+    this.buildLeds();
     this.buildPedals();
     this.buttonsInModel = this.buttons.length;
     this.buildFloor();
-    this.ring = new THREE.Mesh(new THREE.TorusGeometry(9.6, 0.9, 10, 48), new THREE.MeshBasicMaterial({ color: '#ffd21a' }));
+    this.ring = new THREE.Mesh(new THREE.TorusGeometry(RING, 0.9, 10, 48), new THREE.MeshBasicMaterial({ color: '#ffd21a' }));
     this.ring.visible = false;
     this.wheel.add(this.ring);
     this.scene.traverse((o) => { if (o instanceof THREE.Mesh && o !== this.ring) { o.castShadow = true; o.receiveShadow = true; } });
@@ -148,15 +158,16 @@ export class RigScene {
     const box = new THREE.Box3().setFromObject(screen);
     if (!box.isEmpty()) {
       const size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
-      const w = size.x * 0.92;
+      // Where the CAD does not say, in front of the wheel's face, which covers the edge of the module.
+      const at: { z: number; width: number } | undefined = (G as { screen?: { z: number; width: number } }).screen;
+      const w = at?.width ?? size.x * 0.92;
       const glass = new THREE.Mesh(new THREE.PlaneGeometry(w, (w * DASH.height) / DASH.width),
-        new THREE.MeshBasicMaterial({ map: this.dashTexture, toneMapped: false }));
-      // In front of the wheel's face, which covers the edge of the module.
-      glass.position.set(mid.x, mid.y, new THREE.Box3().setFromObject(solid('wheel.face')).max.z + 0.3);
+        new THREE.MeshBasicMaterial({ map: this.dashTexture, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+      glass.position.set(mid.x, mid.y, at?.z ?? new THREE.Box3().setFromObject(solid('wheel.face')).max.z + 0.3);
       this.wheel.add(glass);
     }
     for (const id of ['paddle_left', 'paddle_right']) {
-      const group = solid(id.replace('_', '.').replace('paddle.', 'paddle.'), undefined);
+      const group = solid(id.replace('_', '.'));
       const holder = new THREE.Group();
       holder.add(group);
       this.wheel.add(holder);
@@ -177,10 +188,37 @@ export class RigScene {
         new THREE.MeshStandardMaterial({ map: texture, transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 }));
       legend.position.set(mid.x, mid.y, box.max.z + 0.08);
       group.add(legend);
+      group.userData.radius = (box.max.x - box.min.x) / 2;
       group.userData.centre = new THREE.Vector3(mid.x, mid.y, box.max.z - 1.6);
       this.wheel.add(group);
       this.tag(group, { kind: 'input', id: `btn${i}` });
       this.buttons.push({ group, cap, canvas, texture, press: 0 });
+    }
+  }
+
+  private buildKnobs() {
+    for (const n of KNOBS) {
+      const body = solid(`knob.${n}`), group = new THREE.Group();
+      if (!body.children.length) continue;
+      const box = new THREE.Box3().setFromObject(body), mid = box.getCenter(new THREE.Vector3());
+      body.position.set(-mid.x, -mid.y, 0);
+      group.position.set(mid.x, mid.y, 0);
+      group.add(body);
+      group.userData.radius = (box.max.x - box.min.x) / 2;
+      group.userData.centre = new THREE.Vector3(mid.x, mid.y, box.min.z + 1.5);
+      this.wheel.add(group);
+      this.tag(group, { kind: 'input', id: `enc${n}_push` });
+      this.knobs[n - 1] = { group, turn: 0, shown: 0, press: 0 };
+    }
+  }
+
+  /** The rev lights, left to right, each with its own light. */
+  private buildLeds() {
+    const lights = lumps('wheel.leds');
+    for (const g of lights.slice(0, LED_COUNT)) {
+      const m = material('#2a2d30', 0.4);
+      this.leds.push(m);
+      this.wheel.add(new THREE.Mesh(g, m));
     }
   }
 
@@ -200,12 +238,12 @@ export class RigScene {
       };
       const face = new THREE.Group();
       const faceMaterial = material('#8d8f92', 0.35, 0.55);
-      const vibration = id === 'clutch' ? null : solid('pedal.vibration');
-      const arm = about(PIVOT, solid('pedal.arm'), face, ...(vibration ? [vibration] : []));
-      const cylinder = about(ANCHOR, solid('pedal.cylinder'));
-      const rod = about(EYE, solid('pedal.rod'));
+      const vibration = id === 'clutch' ? null : solid(roleOf('pedal.vibration', id));
+      const arm = about(PIVOT, solid(roleOf('pedal.arm', id)), face, ...(vibration ? [vibration] : []));
+      const cylinder = about(ANCHOR, solid(roleOf('pedal.cylinder', id)));
+      const rod = about(EYE, solid(roleOf('pedal.rod', id)));
       // The spring gets a frame whose y axis runs along the piston, to be squeezed.
-      const spring = new THREE.Group(), coil = solid('pedal.spring'), turn = new THREE.Group();
+      const spring = new THREE.Group(), coil = solid(roleOf('pedal.spring', id)), turn = new THREE.Group();
       coil.position.set(0, -ANCHOR.x, -ANCHOR.y);
       turn.rotation.x = -Math.atan2(REST.y, REST.x);
       turn.add(coil);
@@ -216,7 +254,7 @@ export class RigScene {
       spring.userData.length = box.max.y - box.min.y;
       spring.add(turn);
       cylinder.add(spring);
-      root.add(solid('pedal.fixed'), arm, cylinder, rod);
+      root.add(solid(roleOf('pedal.fixed', id)), arm, cylinder, rod);
       this.pedalsRoot.add(root);
       this.tag(root, { kind: 'pedal', id });
       this.pedals[id] = { root, arm, cylinder, rod, spring, face, faceMaterial, built: '', travel: 0, vibration };
@@ -284,9 +322,9 @@ export class RigScene {
   private spot(view: View) {
     const [px, py, pz] = G.pedals_offset;
     const f = {
-      wheel: { look: [0, -5, -40], dir: [0.42, 0.24, 1], w: 330, h: 230 },
+      wheel: { look: [0, -5, -40], dir: [0.42, 0.24, 1], w: 370, h: 300 },
       pedals: { look: [px - 130, py + 70, pz - 40], dir: [0.55, 0.42, 1], w: 430, h: 290 },
-      all: { look: [0, -140, -60], dir: [0.55, 0.3, 1], w: 520, h: 560 },
+      all: { look: [0, py / 2 + 5, -60], dir: [0.55, 0.3, 1], w: 520, h: 300 - py },
     }[view];
     const tan = Math.tan((this.camera.fov * Math.PI) / 360);
     const d = Math.max(f.h / 2 / tan, f.w / 2 / (tan * this.camera.aspect)) + 120;
@@ -332,7 +370,7 @@ export class RigScene {
     node.face.clear();
     const [x, y, z] = G.face_seat;
     let mesh: THREE.Mesh;
-    if (look.style === 'long' || look.style === 'short') {
+    if (look.style !== 'ribbed' && look.style !== 'drilled' && look.style !== 'rally') {
       const g = parts(`face.${look.style}`)[0].geometry;
       g.computeBoundingBox();
       const box = g.boundingBox!, mid = box.getCenter(new THREE.Vector3());
@@ -366,6 +404,25 @@ export class RigScene {
     this.buttons.forEach((b, i) => { b.press += (held(i) - b.press) * ease; b.group.position.z = -1.8 * b.press; });
     this.paddles.forEach((p, i) => { p.press += (held(12 + i) - p.press) * ease; p.group.position.z = 5 * p.press; });
 
+    // Knobs turn by the clicks seen in the inputs, 24 to a turn.
+    const clicks = (live?.inputs ?? 0) & ~this.inputs;
+    this.inputs = live?.inputs ?? 0;
+    this.knobs.forEach((k, i) => {
+      const bit = inputBit(`enc${i + 1}_cw`);
+      if (clicks & (1 << bit)) k.turn -= Math.PI / 12;
+      if (clicks & (2 << bit)) k.turn += Math.PI / 12;
+      k.shown += (k.turn - k.shown) * ease;
+      k.press += (held(bit + 2) - k.press) * ease;
+      k.group.rotation.z = k.shown;
+      k.group.position.z = -1.2 * k.press;
+    });
+    const lit = telemetry ? revLights(telemetry.rpm, telemetry.rpmMax, values['leds.start'], values['leds.blink']) : 0;
+    this.leds.forEach((m, i) => {
+      const on = lit < 0 ? Math.floor(now / 70) % 2 === 0 : i < lit;
+      m.emissive.set(on ? (lit < 0 ? '#ff2b2b' : ledColor(i)) : '#000');
+      m.emissiveIntensity = 0.4 + 2 * values['leds.brightness'];
+    });
+
     PEDALS.forEach((id, i) => {
       const p = this.pedals[id];
       p.travel += (this.travel(live, values, id, i) - p.travel) * ease;
@@ -374,9 +431,12 @@ export class RigScene {
       if (p.vibration) p.vibration.position.x = buzz ? Math.sin(now / 6) * 0.7 : 0;
     });
 
-    const button = /^btn(\d+)$/.exec(this.selected), node = button && this.buttons[Number(button[1]) - 1];
+    const at = /^(btn|enc)(\d+)/.exec(this.selected), node = at && (at[1] === 'btn' ? this.buttons : this.knobs)[Number(at[2]) - 1];
     this.ring.visible = !!node;
-    if (node) this.ring.position.copy(node.group.userData.centre as THREE.Vector3);
+    if (node) {
+      this.ring.position.copy(node.group.userData.centre as THREE.Vector3);
+      this.ring.scale.setScalar(((node.group.userData.radius as number) + 1) / RING);
+    }
 
     drawDash(this.dash, telemetry, live, values, page);
     this.dashTexture.needsUpdate = true;

@@ -3,7 +3,7 @@ import type { Values } from '../device/board';
 
 export const DASH = { width: 800, height: 480 };
 export const PAGES = ['Gara', 'Vettura', 'Pedali', 'Forza'];
-export const LED_COUNT = 12;
+export const LED_COUNT = 14;
 
 /** How many rev lights are on; -1 when they all blink. */
 export function revLights(rpm: number, rpmMax: number, start: number, blink: number): number {
@@ -13,7 +13,7 @@ export function revLights(rpm: number, rpmMax: number, start: number, blink: num
   if (x < start || blink <= start) return 0;
   return Math.min(LED_COUNT, 1 + Math.floor(((x - start) / (blink - start)) * LED_COUNT));
 }
-export const ledColor = (i: number) => (i < 5 ? '#27c24c' : i < 9 ? '#ffc21a' : '#ff2b2b');
+export const ledColor = (i: number) => (i < 6 ? '#27c24c' : i < 10 ? '#ffc21a' : '#ff2b2b');
 export const gearText = (g: number) => (g < 0 ? 'R' : g === 0 ? 'N' : String(g));
 
 /** Draws the 5" screen as it will look for the page the board shows. */
@@ -35,7 +35,7 @@ export function drawDash(ctx: CanvasRenderingContext2D, t: Telemetry | null, liv
   for (let i = 0; i < LED_COUNT; i++) {
     const on = lit < 0 ? blinkOn : i < lit;
     ctx.fillStyle = on ? (lit < 0 ? '#ff2b2b' : ledColor(i)) : '#1c1e20';
-    ctx.fillRect(16 + i * 64.4, 16, 58, 26);
+    ctx.fillRect(16 + (i * 770) / LED_COUNT, 16, 770 / LED_COUNT - 6, 26);
   }
   if (!t && page < 2) {
     put('In attesa di un gioco', W / 2, 200, 66, '#d9d9d6', 'center', 500);

@@ -3,7 +3,7 @@ import { app, useApp, useFrame } from '../app';
 import { BUTTON_COUNT, type ButtonLook } from '../config';
 import { buttonSheet, canDownload, download } from '../files';
 import { ICONS } from '../icons';
-import { COMMANDS, INPUTS, INTERNAL, actionName, inputBit, inputKey } from '../inputs';
+import { COMMANDS, INPUTS, INTERNAL, KNOBS, actionName, inputBit, inputKey } from '../inputs';
 import { has } from '../scene/model';
 import { Color, Section } from './controls';
 
@@ -30,10 +30,10 @@ export function WheelPanel() {
       <div ref={grid}>
         <div class="inputs four">{looks.buttons.map((b, i) => cell(`btn${i + 1}`, ICONS[b.icon]?.name ?? (b.text || `${i + 1}`), b.color))}</div>
         <div class="inputs two">{cell('paddle_left', 'Paletta sinistra')}{cell('paddle_right', 'Paletta destra')}</div>
-        <div class="inputs three">{[1, 2, 3].flatMap((k) => [cell(`enc${k}_ccw`, `Manopola ${k} ⟲`), cell(`enc${k}_push`, `Manopola ${k} premuta`), cell(`enc${k}_cw`, `Manopola ${k} ⟳`)])}</div>
+        <div class="inputs three">{KNOBS.filter((k) => a.board?.known.has(inputKey(`enc${k}_cw`)) ?? true).flatMap((k) => [cell(`enc${k}_ccw`, `Manopola ${k} ⟲`), cell(`enc${k}_push`, `Manopola ${k} premuta`), cell(`enc${k}_cw`, `Manopola ${k} ⟳`)])}</div>
       </div>
     </Section>
-    <Section title={input.name} note={n && !has(`button.${n[1]}`) ? 'Questo pulsante è della v2: non c’è ancora nel modello 3D, che è quello della v1.' : undefined}>
+    <Section title={input.name} note={n && !has(`button.${n[1]}`) ? 'Questo pulsante non c’è nel modello 3D.' : undefined}>
       <div class="field select">
         <label for="action">Cosa fa</label>
         <select id="action" value={action} onChange={(e) => a.set({ [inputKey(a.input)]: Number(e.currentTarget.value) })}>

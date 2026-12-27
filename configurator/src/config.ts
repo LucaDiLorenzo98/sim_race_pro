@@ -14,10 +14,14 @@ export const PEDALS: PedalId[] = ['throttle', 'brake', 'clutch'];
 
 export const FACES = {
   long: { name: 'Lunga', width: 40, height: 130 },
+  long_drilled: { name: 'Lunga forata', width: 40, height: 130 },
+  long_wide: { name: 'Lunga larga', width: 55, height: 130 },
   short: { name: 'Corta', width: 40, height: 100 },
-  ribbed: { name: 'A righe', width: 46, height: 110 },
-  drilled: { name: 'Forata', width: 50, height: 95 },
-  rally: { name: 'Rally', width: 64, height: 80 },
+  short_drilled: { name: 'Corta forata', width: 40, height: 100 },
+  short_wide: { name: 'Corta larga', width: 60, height: 100 },
+  ribbed: { name: 'Piatta a righe', width: 46, height: 110 },
+  drilled: { name: 'Piatta forata', width: 50, height: 95 },
+  rally: { name: 'Piatta rally', width: 64, height: 80 },
 } as const;
 export type FaceStyle = keyof typeof FACES;
 
@@ -25,12 +29,12 @@ export interface PedalLook { installed: boolean; style: FaceStyle; width: number
 export interface ButtonLook { text: string; icon: string; color: string }
 export interface Looks { trim: string; grip: string; face: string; buttons: ButtonLook[]; pedals: Record<PedalId, PedalLook> }
 export interface Profile { id: string; name: string; game: string; values: Partial<Values> }
-export interface Config { version: 1; active: string; autoSwitch: boolean; profiles: Profile[]; looks: Looks }
+export interface Config { version: 2; active: string; autoSwitch: boolean; profiles: Profile[]; looks: Looks }
 
 export const PEDAL_LIMITS = { width: [30, 90], height: [60, 160], offset: [-30, 30] } as const;
 /** How far a face can move before a screw comes too near its edge. */
 export const maxOffset = (height: number) => Math.min(PEDAL_LIMITS.offset[1], Math.floor(height / 2) - 14);
-export const BUTTON_COUNT = 12;
+export const BUTTON_COUNT = 11;
 
 /** Settings that belong to a way of driving; the rest describe the hardware. */
 export function inProfile(key: ParamKey): boolean {
@@ -52,10 +56,10 @@ export const newProfile = (name: string, game = '', values: Partial<Values> = {}
 export function defaultLooks(): Looks {
   const pedal = (style: FaceStyle): PedalLook =>
     ({ installed: true, style, width: FACES[style].width, height: FACES[style].height, offset: 0, color: '#8d8f92' });
-  const texts = ['PIT', 'LIM', 'TC', 'ABS', 'FLS', 'DRS', 'MAP', 'BOX', 'N', 'OK', 'R', 'ESC'];
+  const texts = ['DRS', 'PIT', 'RAD', 'LIM', 'TLK', 'N', 'FL', 'WIP', '−', 'BOX', '+'];
   return {
     trim: '#f4f4f2', grip: '#17181a', face: '#17181a',
-    buttons: texts.map((text) => ({ text, icon: '', color: '#c4161c' })),
+    buttons: texts.map((text) => ({ text, icon: { '−': 'minus', '+': 'plus' }[text] ?? '', color: ['DRS', 'TLK', 'BOX'].includes(text) ? '#c43527' : '#d96212' })),
     pedals: { throttle: pedal('long'), brake: pedal('short'), clutch: pedal('short') },
   };
 }
@@ -65,7 +69,7 @@ export function defaultConfig(): Config {
   const gt = newProfile('GT', 'ACC', { 'steer.range_deg': 720, 'ffb.damper': 0.08, 'brake.max_force_kg': 45 });
   const formula = newProfile('Formula', 'F1', { 'steer.range_deg': 360, 'ffb.gain': 1.1, 'brake.max_force_kg': 55, 'steer.linearity': 1.2 });
   const rally = newProfile('Rally', 'EA WRC', { 'steer.range_deg': 540, 'ffb.damper': 0.03, 'brake.max_force_kg': 30 });
-  return { version: 1, active: base.id, autoSwitch: true, profiles: [base, gt, formula, rally], looks: defaultLooks() };
+  return { version: 2, active: base.id, autoSwitch: true, profiles: [base, gt, formula, rally], looks: defaultLooks() };
 }
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -94,7 +98,7 @@ export function readLooks(x: unknown): Looks {
       const s = isObject(buttons[i]) ? (buttons[i] as Record<string, unknown>) : {};
       return {
         text: typeof s.text === 'string' ? s.text.slice(0, 4) : b.text,
-        icon: typeof s.icon === 'string' ? s.icon.slice(0, 20) : '', color: color(s.color, b.color),
+        icon: typeof s.icon === 'string' ? s.icon.slice(0, 20) : 'text' in s ? '' : b.icon, color: color(s.color, b.color),
       };
     }),
     pedals: Object.fromEntries(PEDALS.map((id) => {
@@ -112,14 +116,17 @@ export function readLooks(x: unknown): Looks {
 }
 
 /** Accepts anything: a damaged or older file loses only what cannot be read. */
-export function readConfig(x: unknown): Config {
-  if (!isObject(x)) return defaultConfig();
+export function readConfig(file: unknown): Config {
+  if (!isObject(file)) return defaultConfig();
+  let x = file;
+  // Version 1 had the buttons of the old wheel, in other places.
+  if (x.version !== 2 && isObject(x.looks)) x = { ...x, looks: { ...x.looks, buttons: null } };
   const seen = new Set<string>();
   const profiles = (Array.isArray(x.profiles) ? x.profiles : []).map(readProfile).filter((p): p is Profile => !!p)
     .map((p) => { if (seen.has(p.id)) p = { ...p, id: newId() }; seen.add(p.id); return p; });
   if (!profiles.length) return { ...defaultConfig(), looks: readLooks(x.looks) };
   return {
-    version: 1, profiles, looks: readLooks(x.looks), autoSwitch: x.autoSwitch !== false,
+    version: 2, profiles, looks: readLooks(x.looks), autoSwitch: x.autoSwitch !== false,
     active: profiles.some((p) => p.id === x.active) ? (x.active as string) : profiles[0].id,
   };
 }

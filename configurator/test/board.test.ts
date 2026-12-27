@@ -122,3 +122,21 @@ test('poles and encoder change only with the motor off, and undo the calibration
   expect((await board.readAll())['cal.valid']).toBe(0);
   board.close();
 });
+
+test('the fourth knob presses its own buttons', async () => {
+  vi.useFakeTimers();
+  const { sim, board, live } = await connected();
+  sim.turn(3, false);
+  await vi.advanceTimersByTimeAsync(20);
+  expect([live().inputs, live().buttons]).toEqual([1 << 24, 1 << 21]);
+  board.close();
+});
+
+test('settings an older firmware lacks are not sent', async () => {
+  const { sim, board } = await connected();
+  board.known.delete('input.enc4_cw');
+  const sent = vi.spyOn(sim, 'send');
+  await board.set({ 'input.enc4_cw': 3 });
+  expect(sent).not.toHaveBeenCalled();
+  board.close();
+});

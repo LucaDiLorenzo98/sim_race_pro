@@ -124,7 +124,7 @@ export function encodeHello(h: Hello): Uint8Array {
   const out = new Uint8Array(48);
   out.set([h.major, h.minor, ...h.firmware.split('.').map(Number), h.board]);
   viewOf(out).setUint16(6, h.paramCount, true);
-  out.set([23, 4, 12, 4], 20);
+  out.set([26, 4, 14, 4], 20);
   out.set(new TextEncoder().encode(h.name).slice(0, 23), 24);
   return out;
 }
@@ -162,7 +162,7 @@ export function encodeLive(l: Live): Uint8Array {
   l.out.forEach((x, i) => v.setUint16(32 + i * 2, Math.round(x * 65535), true));
   v.setUint32(40, l.inputs >>> 0, true);
   v.setUint32(44, l.buttons >>> 0, true);
-  l.encoders.forEach((x, i) => v.setInt16(48 + i * 2, x, true));
+  l.encoders.slice(0, 3).forEach((x, i) => v.setInt16(48 + i * 2, x, true));
   out.set([l.flags, l.page, l.calProgress, l.gainPct], 54);
   return out;
 }

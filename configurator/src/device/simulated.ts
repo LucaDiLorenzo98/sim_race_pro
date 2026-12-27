@@ -22,6 +22,7 @@ export interface Driver { steerDeg: number; feet: number[]; held: number }
 const ROWS = PARAM_KEYS.map((key) => ({ key, ...PARAMS[key] })).sort((a, b) => a.id - b.id);
 const BY_ID = new Map(ROWS.map((r) => [r.id, r]));
 const isInt = (id: number) => !!BY_ID.get(id)?.int;
+const INPUTS = 26;
 const FOOT_KG = 60; // force of a foot pressing all the way
 
 /**
@@ -39,7 +40,7 @@ export class SimulatedBoard implements Transport {
   private timer: ReturnType<typeof setInterval> | null = null;
   private live: Live = {
     timeMs: 0, angle: 0, speed: 0, torque: 0, current: 0, vbus: 24.1, temp: 31, state: BoardState.Active, faults: 0,
-    raw: [0, 0, 0, 0], out: [0, 0, 0, 0], inputs: 0, buttons: 0, encoders: [0, 0, 0], flags: 0, page: 0, calProgress: 0, gainPct: 100,
+    raw: [0, 0, 0, 0], out: [0, 0, 0, 0], inputs: 0, buttons: 0, encoders: [0, 0, 0, 0], flags: 0, page: 0, calProgress: 0, gainPct: 100,
   };
   private pulses = new Map<number, number>(); // encoder input -> time it lets go
   private userStop = false;
@@ -63,7 +64,7 @@ export class SimulatedBoard implements Transport {
 
   close() { if (this.timer) clearInterval(this.timer); this.timer = null; }
 
-  /** One click of an encoder; 0..2, clockwise or not. */
+  /** One click of an encoder; 0..3, clockwise or not. */
   turn(encoder: number, clockwise: boolean) {
     this.live.encoders[encoder] += clockwise ? 1 : -1;
     const input = 14 + encoder * 3 + (clockwise ? 0 : 1);
@@ -74,7 +75,7 @@ export class SimulatedBoard implements Transport {
   private answer(cmd: number, p: Uint8Array): [number, Uint8Array?] {
     switch (cmd) {
       case Cmd.Hello:
-        return [Status.Ok, encodeHello({ major: 1, minor: 0, firmware: '2.0.0', board: 0, paramCount: ROWS.length, name: 'Scheda simulata' })];
+        return [Status.Ok, encodeHello({ major: 1, minor: 1, firmware: '2.0.0', board: 0, paramCount: ROWS.length, name: 'Scheda simulata' })];
       case Cmd.ParamGet: {
         if (p.length !== 3 || p[2] < 1 || p[2] > VALUES_PER_FRAME) return [Status.BadLength];
         const from = p[0] | (p[1] << 8);
@@ -165,12 +166,12 @@ export class SimulatedBoard implements Transport {
       if (until > l.timeMs) inputs |= 1 << input; else this.pulses.delete(input);
     }
     const down = inputs & ~l.inputs;
-    for (let i = 0; i < 23; i++) if (down & (1 << i) && !this.pulses.has(i)) this.press(i);
+    for (let i = 0; i < INPUTS; i++) if (down & (1 << i) && !this.pulses.has(i)) this.press(i);
     l.inputs = inputs;
     l.buttons = 0;
     for (const key of PARAM_KEYS) {
       const input = PARAMS[key].id - 0x400, action = v[key];
-      if (input >= 0 && input < 23 && inputs & (1 << input) && action >= 1 && action <= 32) l.buttons |= 1 << (action - 1);
+      if (input >= 0 && input < INPUTS && inputs & (1 << input) && action >= 1 && action <= 32) l.buttons |= 1 << (action - 1);
     }
 
     if (this.calStart) {

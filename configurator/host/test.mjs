@@ -17,7 +17,7 @@ function start(game) {
   return spawn(runner ?? exe, runner ? [exe, ...args] : args, { stdio: 'ignore', env: { ...process.env, WINEDEBUG: '-all' } });
 }
 async function up() {
-  for (let i = 0; i < 100; i++) { try { return await (await fetch(`${base}/api/info`)).json(); } catch { await sleep(100); } }
+  for (let i = 0; i < 300; i++) { try { return await (await fetch(`${base}/api/info`)).json(); } catch { await sleep(100); } }
   throw new Error('the program does not answer');
 }
 async function stop(p) { p.kill(); await sleep(500); }

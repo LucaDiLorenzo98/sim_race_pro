@@ -10,7 +10,7 @@ import { DashPreview } from './graphs';
 export function ScreenPanel() {
   const a = useApp();
   return <>
-    <Section title="Schermo da 5 pollici" note="Anteprima di quello che mostrerà lo schermo della v2. Sul modello è riportata nel display della v1.">
+    <Section title="Schermo da 5 pollici" note="Anteprima di quello che mostra lo schermo, la stessa che vedi sul volante.">
       <DashPreview />
       <Choice label="Pagina" value={String(a.values['display.page'])} options={PAGES.map((p, i) => [String(i), p])} onChange={(p) => a.set({ 'display.page': Number(p) })} />
       <Param k="display.brightness" label="Luminosità" unit="%" />
