@@ -10,7 +10,7 @@
     "short_wide": "pedana_corta_larga_60.step"
   },
   "roles": {
-    "base": ["box:scocca#*", "box:scritta_box_bianca#*", "box:scritta_box_rossa#*", "box:scritta_fianco#*", "box:scritte_retro#*", "box:fasce_box#*", "box:coperchio#*", "box:frontale#*", "box:anello_frontale#*", "box:retro#*", "box:connettori#*", "box:piastra_base#*", "box:ventola#*", "box:ventola_pale#*", "box:morsetto#*", "box:vite_morsetto_1#*", "box:vite_morsetto_2#*", "wheel:griglia_dx#*", "wheel:griglia_sx#*"],
+    "base": ["box:scocca#*", "box:scritta_box_bianca#*", "box:scritta_box_rossa#*", "box:scritta_fianco#*", "box:scritte_retro#*", "box:fasce_box#*", "box:coperchio#*", "box:frontale#*", "box:anello_frontale#*", "box:retro#*", "box:connettori#*", "box:piastra_base#*", "box:ventola#*", "box:ventola_pale#*", "box:morsetto#*", "box:vite_morsetto_1#*", "box:vite_morsetto_2#*", "box:griglia_dx#*", "box:griglia_sx#*"],
     "shaft": ["box:mozzo#*", "box:sgancio_base#*", "box:contatti_base#*"],
     "wheel": ["wheel:guscio#*", "wheel:anima#*", "wheel:scritta_volante#*", "wheel:cerniera_dx#*", "wheel:cerniera_sx#*", "wheel:staffa_paletta_dx#*", "wheel:staffa_paletta_sx#*", "wheel:sgancio_volante#*", "wheel:ghiera#*"],
     "wheel.face": ["wheel:mascherina#*"],
