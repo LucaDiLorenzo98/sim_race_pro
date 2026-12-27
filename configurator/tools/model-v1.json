@@ -1,0 +1,53 @@
+{
+  "comment": "Which solid of the CAD plays which role in the preview. A solid is 'component path#index in that component'; '*' takes them all. To move to another CAD model, write a new file like this one and run build-model.py again.",
+  "files": {
+    "box": "SIM RACE Box PRO.step",
+    "pedals": "SIM Pedals PRO pedals.step"
+  },
+  "roles": {
+    "base":            ["box:#1", "box:#2", "box:#11", "box:#12", "box:#14", "box:#15", "box:#16", "box:5V Fan 80x80x10mm v1:1#*"],
+    "shaft":           ["box:#0"],
+    "wheel":           ["box:SIM RACE Wheel PRO:1/#1", "box:SIM RACE Wheel PRO:1/#4", "box:SIM RACE Wheel PRO:1/#10", "box:SIM RACE Wheel PRO:1/#14"],
+    "wheel.face":      ["box:SIM RACE Wheel PRO:1/#12"],
+    "wheel.trim":      ["box:SIM RACE Wheel PRO:1/#11", "box:SIM RACE Wheel PRO:1/#13"],
+    "wheel.grip":      ["box:SIM RACE Wheel PRO:1/#6", "box:SIM RACE Wheel PRO:1/#7", "box:SIM RACE Wheel PRO:1/#8", "box:SIM RACE Wheel PRO:1/#9"],
+    "wheel.screen":    ["box:SIM RACE Wheel PRO:1/Oled Display:1#*"],
+    "paddle.right":    ["box:SIM RACE Wheel PRO:1/#0", "box:SIM RACE Wheel PRO:1/#2"],
+    "paddle.left":     ["box:SIM RACE Wheel PRO:1/#3", "box:SIM RACE Wheel PRO:1/#5"],
+    "button.1":        ["box:SIM RACE Wheel PRO:1/#24"],
+    "button.2":        ["box:SIM RACE Wheel PRO:1/#25"],
+    "button.3":        ["box:SIM RACE Wheel PRO:1/#22"],
+    "button.4":        ["box:SIM RACE Wheel PRO:1/#23"],
+    "button.5":        ["box:SIM RACE Wheel PRO:1/#19"],
+    "button.6":        ["box:SIM RACE Wheel PRO:1/#20"],
+    "button.7":        ["box:SIM RACE Wheel PRO:1/#17"],
+    "button.8":        ["box:SIM RACE Wheel PRO:1/#18"],
+    "button.9":        ["box:SIM RACE Wheel PRO:1/#21"],
+    "button.10":       ["box:SIM RACE Wheel PRO:1/#16"],
+    "button.11":       ["box:SIM RACE Wheel PRO:1/#15"],
+    "pedals.base":     ["pedals:#2", "pedals:#4", "pedals:#10"],
+    "pedals.clutch_base": ["pedals:#3", "pedals:#5", "pedals:#6", "pedals:#7", "pedals:#8", "pedals:#9", "pedals:#11", "pedals:#12", "pedals:#13", "pedals:#14", "pedals:#15"],
+    "pedal.fixed":     ["pedals:SIM Pedal PRO:3/#1", "pedals:SIM Pedal PRO:3/#3", "pedals:SIM Pedal PRO:3/#4", "pedals:SIM Pedal PRO:3/Encoder:1#*"],
+    "pedal.arm":       ["pedals:SIM Pedal PRO:3/#0", "pedals:SIM Pedal PRO:3/#2"],
+    "pedal.cylinder":  ["pedals:SIM Pedal PRO:3/Spring Piston PRO:1#0", "pedals:SIM Pedal PRO:3/Spring Piston PRO:1#3"],
+    "pedal.spring":    ["pedals:SIM Pedal PRO:3/Spring Piston PRO:1#1"],
+    "pedal.rod":       ["pedals:SIM Pedal PRO:3/Spring Piston PRO:1#2"],
+    "pedal.vibration": ["pedals:#16", "pedals:#17", "pedals:030 Micro DC Motor with SH1.0-LA024:1/#*"],
+    "face.long":       ["pedals:#0"],
+    "face.short":      ["pedals:#1"]
+  },
+  "shift_comment": "The brake's face is stored as if it sat on the throttle, so any face fits any pedal.",
+  "shift": { "face.short": [120, 0, 0] },
+  "geometry": {
+    "comment": "Millimetres, in the coordinates of each STEP file: x right, y up, z towards the driver.",
+    "steering_axis": [0, 0],
+    "pedals_offset": [0, -330, 40],
+    "pedal_x": { "throttle": 0, "brake": -120, "clutch": -240 },
+    "pedal_pivot": [0, -10.6],
+    "piston_anchor": [-1.7, -173.8],
+    "piston_eye": [82.5, -58.2],
+    "pedal_travel_deg": 16,
+    "face_seat": [-10, 134.8, -26.4],
+    "face_tilt_deg": 11
+  }
+}
