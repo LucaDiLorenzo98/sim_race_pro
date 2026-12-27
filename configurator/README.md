@@ -58,8 +58,8 @@ change, copy the files again.
 
 The graphics of buttons, dials and name plates are not in the CAD: `src/art.ts` draws them for the preview, the
 panels and the sheet to print (the sheet's text uses the Saira typeface if installed, else Arial). In the
-manifest's `geometry`, `"dials": [{ "outer": 13, "plate": [x, y, z], "z": 14.5 }, ...]` says how large each
-knob's dial is and where its name plate goes; without a `plate` the name is not shown on the model.
+manifest's `geometry`, `"dials"` says where each knob turns, how large its dial is and where its name plate goes
+(without a `plate` the name is not shown on the model), and `"button_discs"` how wide each button's disc is.
 
 A role followed by a pedal's name, as in `pedal.spring.brake`, is a part only that pedal has.
 

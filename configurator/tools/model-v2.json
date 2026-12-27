@@ -10,14 +10,14 @@
     "short_wide": "pedana_corta_larga_60.step"
   },
   "roles": {
-    "base": ["box:scocca#*", "box:scritta_box_bianca#*", "box:scritta_box_rossa#*", "box:coperchio#*", "box:griglia_sx#*", "box:griglia_dx#*", "box:frontale#*", "box:anello_frontale#*", "box:retro#*", "box:connettori#*", "box:ventola#*", "box:morsetto#*", "box:vite_morsetto_1#*", "box:vite_morsetto_2#*"],
+    "base": ["box:scocca#*", "box:scritta_box_bianca#*", "box:scritta_box_rossa#*", "box:scritta_fianco#*", "box:scritte_retro#*", "box:fasce_box#*", "box:coperchio#*", "box:frontale#*", "box:anello_frontale#*", "box:retro#*", "box:connettori#*", "box:piastra_base#*", "box:ventola#*", "box:ventola_pale#*", "box:morsetto#*", "box:vite_morsetto_1#*", "box:vite_morsetto_2#*", "wheel:griglia_dx#*", "wheel:griglia_sx#*"],
     "shaft": ["box:mozzo#*", "box:sgancio_base#*", "box:contatti_base#*"],
     "wheel": ["wheel:guscio#*", "wheel:anima#*", "wheel:scritta_volante#*", "wheel:cerniera_dx#*", "wheel:cerniera_sx#*", "wheel:staffa_paletta_dx#*", "wheel:staffa_paletta_sx#*", "wheel:sgancio_volante#*", "wheel:ghiera#*"],
     "wheel.face": ["wheel:mascherina#*"],
     "wheel.trim": ["wheel:pannello_dx#*", "wheel:pannello_sx#*", "wheel:profilo_luci#*"],
     "wheel.grip": ["wheel:impugnatura_dx_ant#*", "wheel:impugnatura_dx_post#*", "wheel:impugnatura_sx_ant#*", "wheel:impugnatura_sx_post#*"],
     "wheel.screen": ["wheel:display#*"],
-    "wheel.leds": ["wheel:luci_cambiata#*"],
+    "wheel.leds": ["wheel:luci_verdi#*", "wheel:luci_rosse#*", "wheel:luci_blu#*"],
     "paddle.right": ["wheel:paletta_dx#*"],
     "paddle.left": ["wheel:paletta_sx#*"],
     "button.1": ["wheel:tasto_1#*"],
@@ -78,8 +78,15 @@
     "face_seat": [-10, 134.8, -26.4],
     "face_tilt_deg": 11,
     "screen": {
-      "z": 13.9,
-      "width": 110
-    }
+      "z": 13.4,
+      "width": 108.8
+    },
+    "button_discs": [12.2, 12.2, 12.2, 15, 12.2, 12.2, 12.2, 15, 12.2, 12.2, 12.2],
+    "dials": [
+      { "centre": [-50.5, -31.5], "inner": 7.9, "outer": 13.2, "z": 13.3, "plate": [-55.5, -48.6, 13.3] },
+      { "centre": [-20.5, -50], "inner": 7.9, "outer": 13.2, "z": 13.3, "plate": [-20.5, -66.1, 13.3] },
+      { "centre": [20.5, -50], "inner": 7.9, "outer": 13.2, "z": 13.3, "plate": [20.5, -66.1, 13.3] },
+      { "centre": [50.5, -31.5], "inner": 7.9, "outer": 13.2, "z": 13.3, "plate": [55.5, -48.6, 13.3] }
+    ]
   }
 }

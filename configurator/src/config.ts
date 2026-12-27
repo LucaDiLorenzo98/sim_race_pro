@@ -33,7 +33,7 @@ export const SCALES = { numbers: 'Numeri 1–12', sides: 'Da − a +', none: 'Ne
 export interface KnobLook { text: string; what: string; scale: keyof typeof SCALES; from: string; to: string; color: string }
 export interface Looks { trim: string; grip: string; face: string; buttons: ButtonLook[]; knobs: KnobLook[]; pedals: Record<PedalId, PedalLook> }
 export interface Profile { id: string; name: string; game: string; values: Partial<Values> }
-export interface Config { version: 3; active: string; autoSwitch: boolean; profiles: Profile[]; looks: Looks }
+export interface Config { version: 4; active: string; autoSwitch: boolean; profiles: Profile[]; looks: Looks }
 
 export const PEDAL_LIMITS = { width: [30, 90], height: [60, 160], offset: [-30, 30] } as const;
 /** How far a face can move before a screw comes too near its edge. */
@@ -87,7 +87,7 @@ export function defaultLooks(): Looks {
     ({ installed: true, style, width: FACES[style].width, height: FACES[style].height, offset: 0, color: '#8d8f92' });
   const knob = (text: string, what: string, scale: KnobLook['scale']) => ({ text, what, scale });
   return {
-    trim: '#f4f4f2', grip: '#17181a', face: '#17181a',
+    trim: '#33363b', grip: '#17181a', face: '#17181a',
     buttons: PLAIN.map(([text, icon], i) => ({ text, icon, ...THEMES.race.buttons[i] })),
     knobs: [knob('BBAL', 'Ripartizione freni', 'sides'), knob('FFB', 'Forza del volante', 'sides'), knob('TC', 'Controllo di trazione', 'numbers'), knob('ENG', 'Mappa motore', 'numbers')]
       .map((k, i) => ({ ...k, ...THEMES.race.knobs[i] })),
@@ -100,7 +100,7 @@ export function defaultConfig(): Config {
   const gt = newProfile('GT', 'ACC', { 'steer.range_deg': 720, 'ffb.damper': 0.08, 'brake.max_force_kg': 45 });
   const formula = newProfile('Formula', 'F1', { 'steer.range_deg': 360, 'ffb.gain': 1.1, 'brake.max_force_kg': 55, 'steer.linearity': 1.2 });
   const rally = newProfile('Rally', 'EA WRC', { 'steer.range_deg': 540, 'ffb.damper': 0.03, 'brake.max_force_kg': 30 });
-  return { version: 3, active: base.id, autoSwitch: true, profiles: [base, gt, formula, rally], looks: defaultLooks() };
+  return { version: 4, active: base.id, autoSwitch: true, profiles: [base, gt, formula, rally], looks: defaultLooks() };
 }
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -172,13 +172,18 @@ function fromVersion2(buttons: unknown): unknown {
 export function readConfig(file: unknown): Config {
   if (!isObject(file)) return defaultConfig();
   let x = file;
-  if (x.version !== 3 && isObject(x.looks)) x = { ...x, looks: { ...x.looks, buttons: x.version === 2 ? fromVersion2(x.looks.buttons) : null } };
+  if (isObject(x.looks) && x.version !== 4) {
+    const { looks, version } = x as { looks: Record<string, unknown>; version: unknown };
+    const buttons = version === 3 ? looks.buttons : version === 2 ? fromVersion2(looks.buttons) : null;
+    // Until version 3 the panels were white; left alone, they follow the model.
+    x = { ...x, looks: { ...looks, buttons, trim: looks.trim === '#f4f4f2' ? null : looks.trim } };
+  }
   const seen = new Set<string>();
   const profiles = (Array.isArray(x.profiles) ? x.profiles : []).map(readProfile).filter((p): p is Profile => !!p)
     .map((p) => { if (seen.has(p.id)) p = { ...p, id: newId() }; seen.add(p.id); return p; });
   if (!profiles.length) return { ...defaultConfig(), looks: readLooks(x.looks) };
   return {
-    version: 3, profiles, looks: readLooks(x.looks), autoSwitch: x.autoSwitch !== false,
+    version: 4, profiles, looks: readLooks(x.looks), autoSwitch: x.autoSwitch !== false,
     active: profiles.some((p) => p.id === x.active) ? (x.active as string) : profiles[0].id,
   };
 }

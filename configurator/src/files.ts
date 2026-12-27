@@ -17,14 +17,15 @@ export function faceStl(style: 'ribbed' | 'drilled' | 'rally', width: number, he
   return new STLExporter().parse(new THREE.Mesh(faceGeometry(style, width, height, offset)), { binary: true });
 }
 
-/** The graphics of the wheel at true size, to print or cut: discs `mm` across, dials, plates. */
-export function wheelSheet(looks: Looks, dial: { inner: number; outer: number }[], mm = 12): string {
+/** The graphics of the wheel at true size, to print or cut: a disc of each diameter, dials, plates. */
+export function wheelSheet(looks: Looks, dial: { inner: number; outer: number }[], discs?: number[]): string {
   const gap = 4, cols = 4;
+  const mm = Math.max(12, ...(discs ?? []));
   const cells: string[] = [];
   const put = (shapes: Shape[], x: number, y: number, scale = 1) => cells.push(`<g transform="translate(${x} ${y}) scale(${scale})">${svg(shapes)}</g>`);
   const wide = Math.max(PLATE.width, ...dial.map((d) => d.outer * 2)) + gap;
   let y = gap;
-  looks.buttons.forEach((b, i) => put(buttonArt(b), gap + (i % cols) * wide + mm / 2, y + Math.floor(i / cols) * (mm + gap) + mm / 2, mm / 2 / BUTTON_RADIUS));
+  looks.buttons.forEach((b, i) => put(buttonArt(b), gap + (i % cols) * wide + mm / 2, y + Math.floor(i / cols) * (mm + gap) + mm / 2, (discs?.[i] ?? 12) / 2 / BUTTON_RADIUS));
   y += Math.ceil(looks.buttons.length / cols) * (mm + gap);
   const outer = Math.max(...dial.map((d) => d.outer));
   looks.knobs.forEach((k, i) => {

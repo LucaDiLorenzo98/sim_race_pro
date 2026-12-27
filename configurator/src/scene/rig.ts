@@ -55,14 +55,16 @@ function sticker(width: number, height: number, pixels: number) {
 type Sticker = ReturnType<typeof sticker>;
 
 /** Where the CAD leaves room for a knob's dial and name; the name needs a place given by the manifest. */
-interface DialPlace { outer: number; plate?: number[]; z?: number }
+interface DialPlace { centre?: number[]; inner?: number; outer: number; plate?: number[]; z?: number }
 const DIALS = (G as { dials?: DialPlace[] }).dials;
 const DIAL_OUTER = 11.2;
+/** Diameters of the printed discs in the button caps; without them the whole cap takes the colour. */
+export const DISCS = (G as { button_discs?: number[] }).button_discs;
 /** Inner and outer radius of each dial, for the sheet to print. */
 export const dialSizes = () => KNOBS.map((n) => {
   const box = new THREE.Box3();
   for (const p of parts(`knob.${n}`)) box.expandByObject(new THREE.Mesh(p.geometry));
-  return { inner: box.isEmpty() ? 7.4 : (box.max.x - box.min.x) / 2 + 0.2, outer: DIALS?.[n - 1]?.outer ?? DIAL_OUTER };
+  return { inner: DIALS?.[n - 1]?.inner ?? (box.isEmpty() ? 7.4 : (box.max.x - box.min.x) / 2 + 0.2), outer: DIALS?.[n - 1]?.outer ?? DIAL_OUTER };
 });
 
 interface ButtonNode { group: THREE.Group; cap: THREE.MeshStandardMaterial; art: Sticker; size: number; press: number }
@@ -188,10 +190,10 @@ export class RigScene {
     }
     for (let i = 1; i <= BUTTON_COUNT; i++) {
       if (!parts(`button.${i}`).length) continue;
-      const cap = material('#c4161c', 0.45);
+      const cap = material(DISCS ? parts(`button.${i}`)[0].color : '#c4161c', 0.45);
       const group = solid(`button.${i}`, cap);
       const box = new THREE.Box3().setFromObject(group), mid = box.getCenter(new THREE.Vector3());
-      const size = (box.max.x - box.min.x) * 0.8;
+      const size = DISCS?.[i - 1] ?? (box.max.x - box.min.x) * 0.8;
       const art = sticker(size, size, 12), legend = art.mesh;
       legend.position.set(mid.x, mid.y, box.max.z + 0.08);
       group.add(legend);
@@ -213,6 +215,9 @@ export class RigScene {
       const main = all.reduce((a, b) => (corners(b) > corners(a) ? b : a));
       for (const p of all) body.add(new THREE.Mesh(p.geometry, p === main ? cap : material(p.color, 0.5)));
       const box = new THREE.Box3().setFromObject(body), mid = box.getCenter(new THREE.Vector3());
+      // The mark sticks out of some knobs, so the middle of the box is not always the axis.
+      const axis = DIALS?.[n - 1]?.centre;
+      if (axis) { mid.x = axis[0]; mid.y = axis[1]; }
       body.position.set(-mid.x, -mid.y, 0);
       group.position.set(mid.x, mid.y, 0);
       group.add(body);
@@ -372,7 +377,7 @@ export class RigScene {
     this.wheelFace.color.set(looks.face);
     this.buttons.forEach((b, i) => {
       const look = looks.buttons[i];
-      b.cap.color.set(look.color);
+      if (!DISCS) b.cap.color.set(look.color);
       b.art.draw(JSON.stringify([look, this.font]), () => buttonArt(look), (b.size * 12) / 2 / BUTTON_RADIUS);
     });
     this.knobs.forEach((k, i) => {

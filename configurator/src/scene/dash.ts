@@ -19,7 +19,7 @@ export function revLights(t: Telemetry | null, start: number, blink: number, now
   const lit = rev < start ? 0 : 1 + ((rev - start) / Math.max(blink - start, 0.01)) * LED_COUNT;
   return lights((i) => lit >= i + 1);
 }
-export const ledColor = (i: number) => (i < 6 ? '#27c24c' : i < 10 ? '#ffc21a' : '#ff2b2b');
+export const ledColor = (i: number) => (i < 5 ? '#27c24c' : i < 10 ? '#ff2b2b' : '#2f6bff');
 export const gearText = (g: number) => (g < 0 ? 'R' : g === 0 ? 'N' : String(g));
 
 type Ink = keyof typeof layout.inks;

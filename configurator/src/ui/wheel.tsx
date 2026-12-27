@@ -6,7 +6,7 @@ import { wheelSheet, canDownload, download } from '../files';
 import { ICONS } from '../icons';
 import { COMMANDS, INPUTS, INTERNAL, KNOBS, actionName, inputBit, inputKey } from '../inputs';
 import { has } from '../scene/model';
-import { dialSizes } from '../scene/rig';
+import { DISCS, dialSizes } from '../scene/rig';
 import { Choice, Color, Section, Toggle } from './controls';
 
 export function WheelPanel() {
@@ -64,7 +64,7 @@ export function WheelPanel() {
       <Color id="c-trim" label="Inserti" value={looks.trim} onChange={(trim) => a.setLooks((l) => ({ ...l, trim }), 'trim')} />
       <Color id="c-grip" label="Impugnature" value={looks.grip} onChange={(grip) => a.setLooks((l) => ({ ...l, grip }), 'grip')} />
       <Color id="c-face" label="Mascherina" value={looks.face} onChange={(face) => a.setLooks((l) => ({ ...l, face }), 'face')} />
-      {canDownload && <div class="row"><button onClick={() => download('grafica-sim-race-pro-2.svg', wheelSheet(looks, dialSizes()), 'image/svg+xml')}>Scarica pulsanti, ghiere e targhette da stampare (SVG)</button></div>}
+      {canDownload && <div class="row"><button onClick={() => download('grafica-sim-race-pro-2.svg', wheelSheet(looks, dialSizes(), DISCS), 'image/svg+xml')}>Scarica pulsanti, ghiere e targhette da stampare (SVG)</button></div>}
     </Section>
   </>;
 }

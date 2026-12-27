@@ -78,11 +78,11 @@ export function dialArt(look: KnobLook, inner: number, outer: number): Shape[] {
   return out;
 }
 
-export const PLATE = { width: 16, height: 5 };
+export const PLATE = { width: 15.6, height: 4.8 };
 /** The small plate with a knob's name, in millimetres. */
 export function plateArt(look: KnobLook): Shape[] {
   const { width: w, height: h } = PLATE;
-  return [{ path: `M${-w / 2} ${-h / 2}H${w / 2}V${h / 2}H${-w / 2}Z`, fill: '#0b0c0d' }, line(look.text.trim(), 4.8, w - 1.6, LIGHT)];
+  return [{ path: `M${-w / 2} ${-h / 2}H${w / 2}V${h / 2}H${-w / 2}Z`, fill: LIGHT }, line(look.text.trim(), 4.8, w - 1.6, DARK)];
 }
 
 /** Draws the shapes with `unit` pixels per unit, 0,0 in the middle of the canvas. */

@@ -15,7 +15,7 @@ test('a saved file reads back the same', () => {
 test('damaged files lose only what cannot be read', () => {
   for (const bad of [null, 3, [], 'x', {}, { profiles: 'no' }, { profiles: [null, { values: 4 }] }]) expect(readConfig(bad).profiles.length).toBeGreaterThan(0);
   const c = readConfig({
-    version: 3, active: 'zz',
+    version: 4, active: 'zz',
     profiles: [
       { id: 'a', name: 'Uno', game: 'Tetris', values: { 'ffb.gain': 99, 'steer.range_deg': 'x', 'motor.enable': 1, nonsense: 4 } },
       { id: 'a', name: '', values: {} },
@@ -31,7 +31,7 @@ test('damaged files lose only what cannot be read', () => {
   expect(c.profiles[0].game).toBe('');
   expect(c.looks.buttons[0]).toMatchObject({ text: 'LUNG', color: '#00ff00' });
   expect(c.looks.pedals.brake).toMatchObject({ style: 'rally', width: 90, height: 80 });
-  expect(c.looks.trim).toBe('#f4f4f2');
+  expect(c.looks.trim).toBe('#33363b');
 });
 
 test('a profile can never carry motor or torque-limit settings', () => {
@@ -100,8 +100,17 @@ test('a version 1 file keeps its profiles but not the old wheel’s buttons', ()
   old.looks.buttons[0].text = 'OLD';
   old.looks.trim = '#00ff00';
   const c = readConfig(old);
-  expect(c.version).toBe(3);
+  expect(c.version).toBe(4);
   expect(c.looks.buttons).toEqual(defaultConfig().looks.buttons);
   expect(c.looks.trim).toBe('#00ff00');
   expect(c.profiles).toEqual(old.profiles);
+});
+
+test('from version 3, untouched white panels follow the new model', () => {
+  const old = { ...defaultConfig(), version: 3 };
+  old.looks.trim = '#f4f4f2';
+  old.looks.buttons[0].text = 'MIO';
+  const { looks } = readConfig(old);
+  expect(looks.trim).toBe('#33363b');
+  expect(looks.buttons[0].text).toBe('MIO');
 });
