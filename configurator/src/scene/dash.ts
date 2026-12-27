@@ -53,9 +53,9 @@ export function drawDash(ctx: CanvasRenderingContext2D, t: Telemetry | null, liv
   if (page === 1) {
     const rows: [string, string][] = [
       ['Velocità', `${Math.round(t!.speed)} km/h`], ['Giri', `${rpm} / ${rpmMax}`], ['Marcia', gearText(t!.gear)],
-      ['G laterale', t!.latG.toFixed(2)], ['Gioco', t!.game],
+      ['G laterale', t!.latG.toFixed(2)],
     ];
-    rows.forEach(([a, b], i) => { put(a, 40, 120 + i * 78, 38, '#a6a8ab', 'left', 500); put(b, 760, 120 + i * 78, 52, '#fff', 'right'); });
+    rows.forEach(([a, b], i) => { put(a, 40, 140 + i * 95, 38, '#a6a8ab', 'left', 500); put(b, 760, 140 + i * 95, 52, '#fff', 'right'); });
     return;
   }
   if (page === 2) {
