@@ -38,44 +38,19 @@ export function buttonArt(look: ButtonLook): Shape[] {
   return out;
 }
 
-function hsl(hex: string): [number, number, number] {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-  const hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo, l = (hi + lo) / 2;
-  if (!d) return [0, 0, l];
-  const h = hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return [h * 60, d / (1 - Math.abs(2 * l - 1)), l];
-}
-/** A colour between two, going around the colour wheel as the dials of real cars do. */
-export function between(a: string, b: string, k: number): string {
-  const [h0, s0, l0] = hsl(a), [h1, s1, l1] = hsl(b);
-  const from = s0 ? h0 : h1, to = s1 ? h1 : h0;
-  const h = (from + (((to - from + 540) % 360) - 180) * k + 360) % 360, s = s0 + (s1 - s0) * k, l = l0 + (l1 - l0) * k;
-  const channel = (n: number) => { const x = (n + h / 30) % 12; return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(x - 3, 9 - x, 1)); };
-  return `#${[channel(0), channel(8), channel(4)].map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}`;
-}
-
-/** The dial around a knob, in millimetres. */
+/** The dial around a knob, in millimetres: the minus half, the plus half and ticks every 30 degrees.
+ * No numbers: the knob has no fixed position they could point at. */
 export function dialArt(look: KnobLook, inner: number, outer: number): Shape[] {
-  if (look.scale === 'none') return [];
-  const wide = outer - inner, mid = (outer + inner) / 2;
-  const out: Shape[] = [{ path: disc(outer), fill: '#0b0c0d' }];
-  const edge = 0.35;
-  if (look.scale === 'numbers') {
-    for (let i = 0; i < 12; i++) {
-      const fill = between(look.from, look.to, i / 11), deg = i * 30, rad = (deg * Math.PI) / 180;
-      out.push({ path: sector(inner, outer - edge, deg - 14.4, deg + 14.4), fill });
-      out.push(line(String(i + 1), wide * 0.82, 0.42 * mid, inkOn(fill), { x: mid * Math.sin(rad), y: -mid * Math.cos(rad), turn: deg }));
-    }
-    return out;
-  }
-  // From minus to plus, open at the bottom.
-  for (let i = 0; i < 20; i++) out.push({ path: sector(inner, inner + wide * 0.45, -130 + i * 13, -117 + i * 13 + (i < 19 ? 0.4 : 0)), fill: between(look.from, look.to, i / 19) });
-  for (let i = 0; i <= 10; i++) out.push({ path: sector(inner + wide * 0.55, outer - edge, -130 + i * 26 - (i % 5 ? 1 : 2), -130 + i * 26 + (i % 5 ? 1 : 2)), fill: LIGHT });
-  for (const side of [-1, 1]) {
-    const x = side * mid * Math.sin((156 * Math.PI) / 180), y = -mid * Math.cos((156 * Math.PI) / 180), a = wide * 0.36, b = wide * 0.1;
-    out.push({ path: side < 0 ? `M${-a} ${-b}H${a}V${b}H${-a}Z` : `M${-a} ${-b}H${-b}V${-a}H${b}V${-b}H${a}V${b}H${b}V${a}H${-b}V${b}H${-a}Z`, fill: LIGHT, x, y });
-  }
-  return out;
+  if (!look.dial) return [];
+  const wide = outer - inner, mid = (outer + inner) / 2, a = wide * 0.38, b = wide * 0.1;
+  const left = inkOn(look.from), right = inkOn(look.to);
+  return [
+    { path: sector(inner, outer, 180, 360), fill: look.from },
+    { path: sector(inner, outer, 0, 180), fill: look.to },
+    ...[30, 60, 120, 150, 210, 240, 300, 330].map((deg): Shape => ({ path: sector(outer - wide * 0.5, outer, deg - 2, deg + 2), fill: deg < 180 ? right : left })),
+    { path: `M${-a} ${-b}H${a}V${b}H${-a}Z`, fill: left, x: -mid },
+    { path: `M${-a} ${-b}H${-b}V${-a}H${b}V${-b}H${a}V${b}H${b}V${a}H${-b}V${b}H${-a}Z`, fill: right, x: mid },
+  ];
 }
 
 export const PLATE = { width: 15.6, height: 4.8 };

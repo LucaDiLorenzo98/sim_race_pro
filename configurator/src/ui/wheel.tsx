@@ -1,13 +1,13 @@
 import { useRef } from 'preact/hooks';
 import { app, useApp, useFrame } from '../app';
 import { buttonArt, dialArt, inkOn, svg, type Shape } from '../art';
-import { SCALES, THEMES, withTheme, type ButtonLook, type KnobLook } from '../config';
+import { THEMES, withTheme, type ButtonLook, type KnobLook } from '../config';
 import { wheelSheet, canDownload, download } from '../files';
 import { ICONS } from '../icons';
 import { COMMANDS, INPUTS, INTERNAL, KNOBS, actionName, inputBit, inputKey } from '../inputs';
 import { has } from '../scene/model';
 import { DISCS, dialSizes } from '../scene/rig';
-import { Choice, Color, Section, Toggle } from './controls';
+import { Color, Section, Toggle } from './controls';
 
 export function WheelPanel() {
   const a = useApp();
@@ -37,7 +37,7 @@ export function WheelPanel() {
         {KNOBS.filter((k) => a.board?.known.has(inputKey(`enc${k}_cw`)) ?? true).map((k) => {
           const look = looks.knobs[k - 1];
           return <div class="knob" role="group" aria-label={`Manopola ${k}: ${look.what}`}>
-            <Art shapes={[...dialArt(look, 7.4, 12), { path: 'M-6.600 0A6.600 6.600 0 1 0 6.600 0A6.600 6.600 0 1 0 -6.600 0Z', fill: look.color }, { path: 'M-.6 -6V-1.500H.6V-6Z', fill: inkOn(look.color) }]} size={12} />
+            <Art shapes={[...dialArt(look, 7.4, 12), { path: 'M-6.800 0A6.800 6.800 0 1 0 6.800 0A6.800 6.800 0 1 0 -6.800 0Z', fill: '#17181a' }, { path: 'M-5 0A5 5 0 1 0 5 0A5 5 0 1 0 -5 0Z', fill: look.color }]} size={12} />
             <p><b>{look.text || `Manopola ${k}`}</b><span>{look.what}</span></p>
             <div class="inputs three">{cell(`enc${k}_ccw`, 'Sinistra')}{cell(`enc${k}_push`, 'Premuta')}{cell(`enc${k}_cw`, 'Destra')}</div>
           </div>;
@@ -113,13 +113,11 @@ function KnobLookEditor({ index }: { index: number }) {
       <label for="knob-what">Che cosa regola</label>
       <input type="text" id="knob-what" maxLength={40} value={look.what} onInput={(e) => edit({ what: e.currentTarget.value }, 'what')} />
     </div>
-    <h3>Ghiera graduata</h3>
-    <Choice label="Ghiera graduata" value={look.scale} options={Object.entries(SCALES) as [KnobLook['scale'], string][]} onChange={(scale) => edit({ scale }, 'scale')} />
-    {look.scale !== 'none' && <>
-      <Color id="c-from" label="Primo colore" value={look.from} onChange={(from) => edit({ from }, 'from')} />
-      <Color id="c-to" label="Ultimo colore" value={look.to} onChange={(to) => edit({ to }, 'to')} />
-      <p class="hint">La manopola gira senza fine corsa: la ghiera fa da riferimento, il valore esatto lo mostra il gioco.</p>
+    <Toggle id="dial" label="Ghiera con − e +" hint="La manopola gira senza fine corsa: il valore lo mostra il gioco." on={look.dial} onChange={(dial) => edit({ dial }, 'dial')} />
+    {look.dial && <>
+      <Color id="c-from" label="Metà −" value={look.from} onChange={(from) => edit({ from }, 'from')} />
+      <Color id="c-to" label="Metà +" value={look.to} onChange={(to) => edit({ to }, 'to')} />
     </>}
-    <Color id="c-knob" label="Manopola" value={look.color} onChange={(color) => edit({ color }, 'color')} />
+    <Color id="c-knob" label="Tappo" value={look.color} onChange={(color) => edit({ color }, 'color')} />
   </>;
 }

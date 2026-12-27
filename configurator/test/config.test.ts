@@ -5,7 +5,6 @@ import { gameFrames } from '../src/app';
 import { decodeEntries, decodeFrame, Cmd } from '../src/device/protocol';
 import { wheelSheet } from '../src/files';
 import { ICONS } from '../src/icons';
-import { between } from '../src/art';
 
 test('a saved file reads back the same', () => {
   const c = defaultConfig();
@@ -15,7 +14,7 @@ test('a saved file reads back the same', () => {
 test('damaged files lose only what cannot be read', () => {
   for (const bad of [null, 3, [], 'x', {}, { profiles: 'no' }, { profiles: [null, { values: 4 }] }]) expect(readConfig(bad).profiles.length).toBeGreaterThan(0);
   const c = readConfig({
-    version: 4, active: 'zz',
+    version: 5, active: 'zz',
     profiles: [
       { id: 'a', name: 'Uno', game: 'Tetris', values: { 'ffb.gain': 99, 'steer.range_deg': 'x', 'motor.enable': 1, nonsense: 4 } },
       { id: 'a', name: '', values: {} },
@@ -80,10 +79,6 @@ test('every ready-made button has a name or a symbol that exists', () => {
   for (const b of defaultConfig().looks.buttons) { expect(b.text || b.icon).toBeTruthy(); if (b.icon) expect(ICONS).toHaveProperty(b.icon); }
 });
 
-test('dial colours start and end where chosen', () => {
-  for (const [a, b] of [['#d42a1e', '#6b3fb8'], ['#f4f4f2', '#8d8f92'], ['#000000', '#19c5d6']]) expect([between(a, b, 0), between(a, b, 1)]).toEqual([a, b]);
-});
-
 test('from version 2, untouched buttons take the new look and edited ones stay', () => {
   const old = { ...defaultConfig(), version: 2 } as unknown as { looks: { buttons: unknown[]; knobs?: unknown } };
   old.looks.buttons = [{ text: 'DRS', icon: '', color: '#c43527' }, { text: 'MIO', icon: '', color: '#00ff00' }, { text: 'RAD', icon: 'horn', color: '#d96212' }];
@@ -100,7 +95,7 @@ test('a version 1 file keeps its profiles but not the old wheel’s buttons', ()
   old.looks.buttons[0].text = 'OLD';
   old.looks.trim = '#00ff00';
   const c = readConfig(old);
-  expect(c.version).toBe(4);
+  expect(c.version).toBe(5);
   expect(c.looks.buttons).toEqual(defaultConfig().looks.buttons);
   expect(c.looks.trim).toBe('#00ff00');
   expect(c.profiles).toEqual(old.profiles);
@@ -113,4 +108,15 @@ test('from version 3, untouched white panels follow the new model', () => {
   const { looks } = readConfig(old);
   expect(looks.trim).toBe('#33363b');
   expect(looks.buttons[0].text).toBe('MIO');
+});
+
+test('from version 4, knobs lose the numbers and keep their names', () => {
+  const old = { ...defaultConfig(), version: 4 } as unknown as { looks: { trim: string; knobs: unknown[] } };
+  old.looks.trim = '#f4f4f2';
+  old.looks.knobs = [{ text: 'MIX', what: 'Miscela', scale: 'numbers', from: '#19c5d6', to: '#23a549', color: '#17181a' }, { text: 'FFB', what: 'Forza', scale: 'none' }];
+  const { looks } = readConfig(old), now = defaultConfig().looks.knobs;
+  expect(looks.knobs[0]).toEqual({ ...now[0], text: 'MIX', what: 'Miscela' });
+  expect(looks.knobs[1].dial).toBe(false);
+  expect(looks.knobs[2]).toEqual(now[2]);
+  expect(looks.trim).toBe('#f4f4f2');
 });

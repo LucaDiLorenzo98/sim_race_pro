@@ -28,12 +28,11 @@ export type FaceStyle = keyof typeof FACES;
 export interface PedalLook { installed: boolean; style: FaceStyle; width: number; height: number; offset: number; color: string }
 /** `split` colours the lower half, `ink` the drawing; empty means none and automatic. */
 export interface ButtonLook { text: string; icon: string; color: string; split: string; ink: string }
-export const SCALES = { numbers: 'Numeri 1–12', sides: 'Da − a +', none: 'Nessuna' } as const;
-/** A knob: the name on its plate, what it adjusts, its dial from one colour to the other, its cap. */
-export interface KnobLook { text: string; what: string; scale: keyof typeof SCALES; from: string; to: string; color: string }
+/** A knob: the name on its plate, what it adjusts, its dial with a minus and a plus half, its cap. */
+export interface KnobLook { text: string; what: string; dial: boolean; from: string; to: string; color: string }
 export interface Looks { trim: string; grip: string; face: string; buttons: ButtonLook[]; knobs: KnobLook[]; pedals: Record<PedalId, PedalLook> }
 export interface Profile { id: string; name: string; game: string; values: Partial<Values> }
-export interface Config { version: 4; active: string; autoSwitch: boolean; profiles: Profile[]; looks: Looks }
+export interface Config { version: 5; active: string; autoSwitch: boolean; profiles: Profile[]; looks: Looks }
 
 export const PEDAL_LIMITS = { width: [30, 90], height: [60, 160], offset: [-30, 30] } as const;
 /** How far a face can move before a screw comes too near its edge. */
@@ -67,13 +66,13 @@ export const THEMES: Record<'race' | 'red', { name: string; buttons: Pick<Button
   race: {
     name: 'Formula 1',
     buttons: RACE.map((color, i) => ({ color, split: i === 8 || i === 10 ? YELLOW : '', ink: i === 9 ? '#d42a1e' : '' })),
-    knobs: [['#f5d50a', '#d42a1e', '#f5d50a'], ['#23a549', '#d42a1e', '#17181a'], ['#19c5d6', '#23a549', '#17181a'], ['#d42a1e', '#6b3fb8', '#17181a']]
+    knobs: [[YELLOW, '#6b3fb8', YELLOW], ['#f7f7f5', '#d42a1e', '#d42a1e'], ['#19c5d6', '#23a549', '#23a549'], ['#f07a13', YELLOW, '#f07a13']]
       .map(([from, to, color]) => ({ from, to, color })),
   },
   red: {
     name: 'Rosso e arancio',
     buttons: PLAIN.map((_, i) => ({ color: [0, 4, 9].includes(i) ? RED : ORANGE, split: '', ink: '' })),
-    knobs: [RED, ORANGE, ORANGE, RED].map((color) => ({ from: '#f4f4f2', to: '#8d8f92', color })),
+    knobs: [RED, ORANGE, ORANGE, RED].map((color) => ({ from: '#f4f4f2', to: color, color })),
   },
 };
 
@@ -85,11 +84,11 @@ export function withTheme(looks: Looks, theme: keyof typeof THEMES): Looks {
 export function defaultLooks(): Looks {
   const pedal = (style: FaceStyle): PedalLook =>
     ({ installed: true, style, width: FACES[style].width, height: FACES[style].height, offset: 0, color: '#8d8f92' });
-  const knob = (text: string, what: string, scale: KnobLook['scale']) => ({ text, what, scale });
+  const knob = (text: string, what: string) => ({ text, what, dial: true });
   return {
     trim: '#33363b', grip: '#17181a', face: '#17181a',
     buttons: PLAIN.map(([text, icon], i) => ({ text, icon, ...THEMES.race.buttons[i] })),
-    knobs: [knob('BBAL', 'Ripartizione freni', 'sides'), knob('FFB', 'Forza del volante', 'sides'), knob('TC', 'Controllo di trazione', 'numbers'), knob('ENG', 'Mappa motore', 'numbers')]
+    knobs: [knob('BBAL', 'Ripartizione freni'), knob('FFB', 'Forza del volante'), knob('TC', 'Controllo di trazione'), knob('ENG', 'Mappa motore')]
       .map((k, i) => ({ ...k, ...THEMES.race.knobs[i] })),
     pedals: { throttle: pedal('long'), brake: pedal('short'), clutch: pedal('short') },
   };
@@ -100,7 +99,7 @@ export function defaultConfig(): Config {
   const gt = newProfile('GT', 'ACC', { 'steer.range_deg': 720, 'ffb.damper': 0.08, 'brake.max_force_kg': 45 });
   const formula = newProfile('Formula', 'F1', { 'steer.range_deg': 360, 'ffb.gain': 1.1, 'brake.max_force_kg': 55, 'steer.linearity': 1.2 });
   const rally = newProfile('Rally', 'EA WRC', { 'steer.range_deg': 540, 'ffb.damper': 0.03, 'brake.max_force_kg': 30 });
-  return { version: 4, active: base.id, autoSwitch: true, profiles: [base, gt, formula, rally], looks: defaultLooks() };
+  return { version: 5, active: base.id, autoSwitch: true, profiles: [base, gt, formula, rally], looks: defaultLooks() };
 }
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -138,7 +137,7 @@ export function readLooks(x: unknown): Looks {
       const s = isObject(knobs[i]) ? (knobs[i] as Record<string, unknown>) : {};
       return {
         text: typeof s.text === 'string' ? s.text.slice(0, 5) : k.text, what: typeof s.what === 'string' ? s.what.slice(0, 40) : k.what,
-        scale: typeof s.scale === 'string' && s.scale in SCALES ? (s.scale as KnobLook['scale']) : k.scale,
+        dial: typeof s.dial === 'boolean' ? s.dial : k.dial,
         from: color(s.from, k.from), to: color(s.to, k.to), color: color(s.color, k.color),
       };
     }),
@@ -168,22 +167,28 @@ function fromVersion2(buttons: unknown): unknown {
   });
 }
 
+/** Until version 4 a dial could have numbers, and faded from one colour to the
+ * other: names stay, the colours are today's. */
+const fromVersion4 = (knobs: unknown) => Array.isArray(knobs)
+  ? knobs.map((k: unknown) => (isObject(k) ? { text: k.text, what: k.what, dial: k.scale !== 'none' } : null)) : null;
+
 /** Accepts anything: a damaged or older file loses only what cannot be read. */
 export function readConfig(file: unknown): Config {
   if (!isObject(file)) return defaultConfig();
   let x = file;
-  if (isObject(x.looks) && x.version !== 4) {
+  if (isObject(x.looks) && x.version !== 5) {
     const { looks, version } = x as { looks: Record<string, unknown>; version: unknown };
-    const buttons = version === 3 ? looks.buttons : version === 2 ? fromVersion2(looks.buttons) : null;
+    const buttons = version === 3 || version === 4 ? looks.buttons : version === 2 ? fromVersion2(looks.buttons) : null;
     // Until version 3 the panels were white; left alone, they follow the model.
-    x = { ...x, looks: { ...looks, buttons, trim: looks.trim === '#f4f4f2' ? null : looks.trim } };
+    const trim = version !== 4 && looks.trim === '#f4f4f2' ? null : looks.trim;
+    x = { ...x, looks: { ...looks, buttons, trim, knobs: fromVersion4(looks.knobs) } };
   }
   const seen = new Set<string>();
   const profiles = (Array.isArray(x.profiles) ? x.profiles : []).map(readProfile).filter((p): p is Profile => !!p)
     .map((p) => { if (seen.has(p.id)) p = { ...p, id: newId() }; seen.add(p.id); return p; });
   if (!profiles.length) return { ...defaultConfig(), looks: readLooks(x.looks) };
   return {
-    version: 4, profiles, looks: readLooks(x.looks), autoSwitch: x.autoSwitch !== false,
+    version: 5, profiles, looks: readLooks(x.looks), autoSwitch: x.autoSwitch !== false,
     active: profiles.some((p) => p.id === x.active) ? (x.active as string) : profiles[0].id,
   };
 }

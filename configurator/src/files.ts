@@ -30,7 +30,7 @@ export function wheelSheet(looks: Looks, dial: { inner: number; outer: number }[
   const outer = Math.max(...dial.map((d) => d.outer));
   looks.knobs.forEach((k, i) => {
     const x = gap + i * wide + outer;
-    if (k.scale !== 'none') {
+    if (k.dial) {
       put(dialArt(k, dial[i].inner, dial[i].outer), x, y + outer);
       // The hole for the shaft of the knob.
       cells.push(`<circle cx="${x}" cy="${y + outer}" r="${dial[i].inner - 0.4}" fill="#fff"/>`);

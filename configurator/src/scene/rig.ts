@@ -210,9 +210,9 @@ export class RigScene {
     for (const n of KNOBS) {
       if (!parts(`knob.${n}`).length) continue;
       const cap = material('#17181a', 0.45), group = new THREE.Group(), body = new THREE.Group();
-      // The cap takes the chosen colour; the mark on it, lighter and smaller, stays as in the CAD.
-      const all = parts(`knob.${n}`), corners = (p: (typeof all)[number]) => p.geometry.getAttribute('position').count;
-      const main = all.reduce((a, b) => (corners(b) > corners(a) ? b : a));
+      // The cap takes the chosen colour; a model without one colours the knob, but not the mark on it.
+      const top = parts(`knob.${n}.cap`), all = [...parts(`knob.${n}`), ...top], corners = (p: (typeof all)[number]) => p.geometry.getAttribute('position').count;
+      const main = top[0] ?? all.reduce((a, b) => (corners(b) > corners(a) ? b : a));
       for (const p of all) body.add(new THREE.Mesh(p.geometry, p === main ? cap : material(p.color, 0.5)));
       const box = new THREE.Box3().setFromObject(body), mid = box.getCenter(new THREE.Vector3());
       // The mark sticks out of some knobs, so the middle of the box is not always the axis.
@@ -383,7 +383,7 @@ export class RigScene {
     this.knobs.forEach((k, i) => {
       const look = looks.knobs[i], key = JSON.stringify([look, this.font]);
       k.cap.color.set(look.color);
-      k.dial.mesh.visible = look.scale !== 'none';
+      k.dial.mesh.visible = look.dial;
       k.dial.draw(key, () => dialArt(look, k.inner, k.outer));
       if (k.plate) { k.plate.mesh.visible = !!look.text.trim(); k.plate.draw(key, () => plateArt(look)); }
     });
