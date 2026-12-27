@@ -1,4 +1,4 @@
-# USB protocol, version 1.1
+# USB protocol, version 1.2
 
 The board is a full-speed USB device with two HID interfaces, so Windows needs no driver.
 
@@ -73,7 +73,10 @@ reply is empty. An id that does not exist starts from the next one.
 **Streaming stops** when the USB connection drops; send `Stream` again after connecting.
 
 **Telemetry** at about 60 Hz. After one second of silence the board clears the game data on the
-display and stops the vibration motors. Unknown fields stay 0.
+display and stops the vibration motors. Unknown fields stay 0 and the display shows a dash for them.
+Since 1.2 the struct ends with the battery charge, the power of the electric motor (negative while it
+recovers energy) and the tyre compound; set `TEL_ERS` when the first two are valid, and `TEL_BOOST`
+while the car uses its overtake or boost mode. The board still accepts the 50 byte struct of 1.0.
 
 ## Settings
 

@@ -241,7 +241,7 @@ TEST(protocol_hello_and_errors) {
   CHECK(f.cmd == 0x81 && f.seq == 7 && f.status == 0 && f.len == sizeof(HelloReply));
   HelloReply h;
   std::memcpy(&h, f.payload, sizeof(h));
-  CHECK(h.protocol_major == 1 && h.protocol_minor == 1 && h.param_count == PARAM_COUNT);
+  CHECK(h.protocol_major == 1 && h.protocol_minor == 2 && h.param_count == PARAM_COUNT);
   CHECK(h.input_count == 26 && h.led_count == 14);
   CHECK(std::string(h.name) == "SIM Race PRO 2");
 
@@ -339,6 +339,16 @@ TEST(live_stream_and_telemetry) {
   t.vib_throttle = 255;
   CHECK(rig.send(Cmd::Telemetry, t).cmd == 0);  // no reply
   rig.run_ms(5);
+  CHECK(rig.device.vibration(0) > 0.4f);
+  // Configurators for protocol 1.0 send a shorter struct.
+  rig.run_ms(900);
+  Frame old = {};
+  old.cmd = uint8_t(Cmd::Telemetry);
+  old.len = TELEMETRY_SIZE_1_0;
+  std::memcpy(old.payload, &t, old.len);
+  Frame reply;
+  CHECK(!rig.device.on_config_frame(old, reply));
+  rig.run_ms(500);
   CHECK(rig.device.vibration(0) > 0.4f);
   rig.run_ms(1100);
   CHECK(rig.device.vibration(0) == 0.0f);  // PC gone quiet

@@ -67,5 +67,5 @@ Solo ora monta il volante, metti il centro e alza la coppia a passi. Resta a 2â€
 ## Cosa verificare per la prima volta
 
 Nessuna di queste cose Ã¨ stata provata: pilotaggio di potenza e lettura delle correnti, tempi morti,
-I2C sui pin dell'encoder M1 e attraverso i contatti magnetici, display, scrittura in flash,
+I2C sui pin dell'encoder M1 e attraverso i contatti magnetici, [display](DISPLAY.md), scrittura in flash,
 riconoscimento del force feedback in Windows e nei giochi, disturbi del motore su encoder e pedali.

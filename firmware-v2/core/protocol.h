@@ -8,7 +8,7 @@
 namespace srp {
 
 constexpr uint8_t PROTOCOL_MAJOR = 1;  // breaking change
-constexpr uint8_t PROTOCOL_MINOR = 1;  // additions only
+constexpr uint8_t PROTOCOL_MINOR = 2;  // additions only
 
 // Temporary ids: 0x1209/0x0001 is the pid.codes range reserved for private tests.
 constexpr uint16_t USB_VID = 0x1209;
@@ -126,7 +126,11 @@ enum TelemetryFlags : uint8_t {
   TEL_PAUSED = 1u << 3,
   TEL_DRS = 1u << 4,
   TEL_SHIFT_NOW = 1u << 5,  // game's own shift light, overrides leds.blink
+  TEL_ERS = 1u << 6,        // battery_pct and mguk_pct are valid (since 1.2)
+  TEL_BOOST = 1u << 7,      // overtake or boost mode in use (since 1.2)
 };
+
+enum class Compound : uint8_t { Unknown = 0, Soft, Medium, Hard, Intermediate, Wet };
 
 // Little endian, no padding. Every struct below is a wire format.
 #pragma pack(push, 1)
@@ -231,8 +235,14 @@ struct Telemetry {
   uint8_t tc_level, abs_level;
   uint16_t brake_bias_d;              // 0.1 %
   uint8_t tyre_c[4];                  // FL FR RL RR
+  // Since 1.2. The board accepts frames that end before this line.
+  uint8_t battery_pct;                // 0..100
+  int8_t mguk_pct;                    // -100 = harvesting at full power, 100 = deploying
+  Compound compound;
+  uint8_t reserved;
 };
-static_assert(sizeof(Telemetry) == 50);
+static_assert(sizeof(Telemetry) == 54);
+constexpr size_t TELEMETRY_SIZE_1_0 = 50;
 constexpr uint32_t TELEMETRY_TIMEOUT_MS = 1000;
 
 #pragma pack(pop)

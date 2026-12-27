@@ -56,25 +56,5 @@ for this chip is confined to `wheel_bus.cpp`.
 
 ## Display
 
-A Nextion compatible 800 × 480 display. Set `baud=115200` in its `Program.s`. The firmware sends
-only values that change; the pages have to be drawn in the Nextion Editor with these names.
-`t…` are text, `n…` number and `j…` progress bar components.
-
-| Page | Components |
-|---|---|
-| 0, race | `nLive` `tGear` `nSpeed` `nRpm` `jRpm` `jThrottle` `jBrake` `nAbs` `nTc` `nAngle` `nFault` |
-| 1, car | `nLive` `nSpeed` `nRpm` `nRpmMax` `jRpm` `tGear` `tLatG` `nAngle` `nFault` |
-| 2, pedals | `jThrottle` `nThrottle` `jBrake` `nBrake` `jClutch` `nClutch` `nFault` |
-| 3, force | `tTorque` `jTorque` `nGain` `tLimit` `nRange` `nAngle` `nState` `nFault` |
-
-`nLive` is 1 while a game sends data; at 0 the page can show a waiting message. `nAbs` and `nTc` are
-1 while the system intervenes. `jTorque` is 50 at zero torque.
-
-These are sent only once the PC provides them, which the configurator does not do yet:
-
-| Page | Components |
-|---|---|
-| 0, race | `tDelta` `tLap` `nPos` `nLapNo` |
-| 1, car | `tLast` `tBest` `tFuel` `tFuelLaps` `tBias` `nTyreFL` `nTyreFR` `nTyreRL` `nTyreRR` |
-
-A component that is missing from the page only makes the display ignore that command.
+A Nextion compatible 800 × 480 display at 115200 baud. How to load the pictures, and what every
+number on the pages means, is in [DISPLAY.md](DISPLAY.md) (Italian).

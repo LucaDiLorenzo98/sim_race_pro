@@ -27,7 +27,7 @@ constexpr int SCAN_CHANNELS = 4;   // PA2 throttle, PA3 brake, PC4 clutch, PC5 t
 constexpr int SCAN_DEPTH = 32;     // about 1 ms
 volatile uint16_t scan_buffer[SCAN_CHANNELS * SCAN_DEPTH];
 
-char uart_buffer[256];
+char uart_buffer[640];
 
 constexpr uint32_t TIM2_PERIOD = 2100;       // 84 MHz, centre aligned: 20 kHz
 constexpr uint32_t DFU_MAGIC = 0xDF0B007u;

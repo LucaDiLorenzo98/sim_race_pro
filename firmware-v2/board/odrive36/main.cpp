@@ -148,7 +148,7 @@ int main() {
   uint32_t next_wheel_try = 0, next_driver_try = 0, fed_ms = 0;
   bool driver_was_faulty = false;
   float leds[srp::LED_COUNT];
-  char text[256];
+  char text[640];
 
   while (true) {
     usb::poll();

@@ -330,6 +330,7 @@ size_t Device::display(char* out, size_t max) {
   s.limit_nm = params_.f(P_ffb_torque_limit_nm);
   s.range_deg = params_.f(P_steer_range_deg);
   s.live = telemetry_fresh(now_ms_);
+  s.now_ms = now_ms_;
   std::memcpy(s.axis, axis_out_, sizeof(s.axis));
   s.state = state_;
   s.faults = faults();
@@ -549,8 +550,9 @@ bool Device::on_config_frame(const Frame& in, Frame& out) {
       return done(Status::Ok);
     }
     case Cmd::Telemetry: {
-      Telemetry t;
-      if (!payload(in, t)) return false;
+      Telemetry t = {};
+      if (in.len < TELEMETRY_SIZE_1_0 || in.len > PAYLOAD_SIZE) return false;
+      std::memcpy(&t, in.payload, in.len < sizeof(t) ? in.len : sizeof(t));
       Lock lock(platform_);
       telemetry_ = t;
       telemetry_seen_ = true;
