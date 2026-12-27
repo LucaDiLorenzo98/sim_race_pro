@@ -51,6 +51,12 @@ python tools/build-model.py tools/model-v2.json <folder with the STEP files>
 
 The present model is the v2 made from the original STEP files: 11 buttons, 4 knobs, 14 rev lights, the 5"
 screen, a load cell on the brake. It is not final. `tools/model-v1.json` still converts the v1 CAD.
+
+The graphics of buttons, dials and name plates are not in the CAD: `src/art.ts` draws them for the preview, the
+panels and the sheet to print (the sheet's text uses the Saira typeface if installed, else Arial). In the
+manifest's `geometry`, `"dials": [{ "outer": 13, "plate": [x, y, z], "z": 14.5 }, ...]` says how large each
+knob's dial is and where its name plate goes; without a `plate` the name is not shown on the model.
+
 A role followed by a pedal's name, as in `pedal.spring.brake`, is a part only that pedal has.
 
 ## Change the settings list

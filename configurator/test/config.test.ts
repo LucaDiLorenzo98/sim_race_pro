@@ -3,7 +3,9 @@ import { PARAMS } from '../src/device/params';
 import { PROFILE_KEYS, activeProfile, defaultConfig, inProfile, profileFor, readConfig, readProfile } from '../src/config';
 import { gameFrames } from '../src/app';
 import { decodeEntries, decodeFrame, Cmd } from '../src/device/protocol';
-import { buttonSheet } from '../src/files';
+import { wheelSheet } from '../src/files';
+import { ICONS } from '../src/icons';
+import { between } from '../src/art';
 
 test('a saved file reads back the same', () => {
   const c = defaultConfig();
@@ -13,7 +15,7 @@ test('a saved file reads back the same', () => {
 test('damaged files lose only what cannot be read', () => {
   for (const bad of [null, 3, [], 'x', {}, { profiles: 'no' }, { profiles: [null, { values: 4 }] }]) expect(readConfig(bad).profiles.length).toBeGreaterThan(0);
   const c = readConfig({
-    version: 2, active: 'zz',
+    version: 3, active: 'zz',
     profiles: [
       { id: 'a', name: 'Uno', game: 'Tetris', values: { 'ffb.gain': 99, 'steer.range_deg': 'x', 'motor.enable': 1, nonsense: 4 } },
       { id: 'a', name: '', values: {} },
@@ -61,12 +63,36 @@ test('frames for the host set exactly the profile of each game', () => {
   expect(activeProfile(c).name).toBe('Generale');
 });
 
-test('button sheet escapes what the user typed', () => {
+const DIALS = Array.from({ length: 4 }, () => ({ inner: 7.4, outer: 13 }));
+
+test('the sheet to print holds every graphic and escapes what the user typed', () => {
   const looks = defaultConfig().looks;
   looks.buttons[0].text = '<&>"';
-  const svg = buttonSheet(looks);
-  expect(svg).toContain('&#60;&#38;&#62;&#34;');
-  expect(svg.match(/<circle/g)).toHaveLength(11);
+  looks.knobs[0].text = '<b>';
+  const sheet = wheelSheet(looks, DIALS);
+  expect(sheet).toContain('&#60;&#38;&#62;&#34;');
+  expect(sheet).toContain('&#60;b&#62;');
+  for (const t of ['PIT', 'BOX', 'FFB', 'TC', 'ENG']) expect(sheet).toContain(`>${t}</text>`);
+  expect(sheet).not.toMatch(/NaN|undefined/);
+});
+
+test('every ready-made button has a name or a symbol that exists', () => {
+  for (const b of defaultConfig().looks.buttons) { expect(b.text || b.icon).toBeTruthy(); if (b.icon) expect(ICONS).toHaveProperty(b.icon); }
+});
+
+test('dial colours start and end where chosen', () => {
+  for (const [a, b] of [['#d42a1e', '#6b3fb8'], ['#f4f4f2', '#8d8f92'], ['#000000', '#19c5d6']]) expect([between(a, b, 0), between(a, b, 1)]).toEqual([a, b]);
+});
+
+test('from version 2, untouched buttons take the new look and edited ones stay', () => {
+  const old = { ...defaultConfig(), version: 2 } as unknown as { looks: { buttons: unknown[]; knobs?: unknown } };
+  old.looks.buttons = [{ text: 'DRS', icon: '', color: '#c43527' }, { text: 'MIO', icon: '', color: '#00ff00' }, { text: 'RAD', icon: 'horn', color: '#d96212' }];
+  delete old.looks.knobs;
+  const { looks } = readConfig(old), now = defaultConfig().looks;
+  expect(looks.buttons[0]).toEqual(now.buttons[0]);
+  expect(looks.buttons[1]).toEqual({ text: 'MIO', icon: '', color: '#00ff00', split: '', ink: '' });
+  expect(looks.buttons[2]).toMatchObject({ text: '', icon: 'horn' });
+  expect(looks.knobs).toEqual(now.knobs);
 });
 
 test('a version 1 file keeps its profiles but not the old wheel’s buttons', () => {
@@ -74,7 +100,7 @@ test('a version 1 file keeps its profiles but not the old wheel’s buttons', ()
   old.looks.buttons[0].text = 'OLD';
   old.looks.trim = '#00ff00';
   const c = readConfig(old);
-  expect(c.version).toBe(2);
+  expect(c.version).toBe(3);
   expect(c.looks.buttons).toEqual(defaultConfig().looks.buttons);
   expect(c.looks.trim).toBe('#00ff00');
   expect(c.profiles).toEqual(old.profiles);

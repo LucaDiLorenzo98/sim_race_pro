@@ -79,7 +79,7 @@ function Stage() {
         {!a.demo && <>
           <label class="slide">Sterzo<input type="range" id="d-steer" min={-limit - 15} max={limit + 15} value={a.driver?.steerDeg ?? 0} onInput={(e) => a.steerBy(Number(e.currentTarget.value))} /></label>
           {PEDALS.map((p, i) => <label class="slide">{PEDAL_NAMES[p]}<input type="range" id={`d-${p}`} min={0} max={100} value={(a.driver?.feet[i] ?? 0) * 100} onInput={(e) => a.press(i, Number(e.currentTarget.value) / 100)} /></label>)}
-          <span class="knobs">{KNOBS.map((k) => k - 1).map((n) => <span>Manopola {n + 1}<button aria-label={`Manopola ${n + 1} a sinistra`} onClick={() => a.turnEncoder(n, false)}>⟲</button><button aria-label={`Manopola ${n + 1} a destra`} onClick={() => a.turnEncoder(n, true)}>⟳</button></span>)}</span>
+          <span class="knobs">{KNOBS.map((k) => k - 1).map((n) => { const name = a.config.looks.knobs[n].text || `Manopola ${n + 1}`; return <span>{name}<button aria-label={`${name} a sinistra`} onClick={() => a.turnEncoder(n, false)}>⟲</button><button aria-label={`${name} a destra`} onClick={() => a.turnEncoder(n, true)}>⟳</button></span>; })}</span>
         </>}
       </div>}
     </div>

@@ -103,12 +103,16 @@ input[role=switch]:checked::before { transform: translateX(16px); background: va
 .four { grid-template-columns: repeat(4, 1fr) } .two { grid-template-columns: 1fr 1fr } .three { grid-template-columns: repeat(3, 1fr) }
 .input { display: grid; gap: 1px; padding: 6px 8px; text-align: left; line-height: 1.25; align-content: start }
 .input b { font-weight: 650; font-size: 14px }
-.input .cap::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; background: var(--cap); box-shadow: 0 0 0 1px var(--soft) }
+.art { display: block; width: 44px; height: 44px }
+.input .art { margin-bottom: 3px }
+.knob { display: grid; grid-template-columns: 56px 1fr; gap: 2px 10px; align-items: center; margin-top: 12px }
+.knob > .art { width: 56px; height: 56px } .knob p { margin: 0 } .knob p b { display: block; font-size: 16px; font-weight: 750 } .knob p span { font-size: 14px; color: var(--soft) }
+.knob .inputs { grid-column: 1 / -1; margin: 4px 0 0 }
 .input span { font-size: 13px; color: var(--soft) }
 .input[aria-pressed=true] span { color: inherit }
 .input.held { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent) }
 .icons { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 6px 0 }
-.icons button { padding: 4px; font-size: 13px } .icons svg { display: block; width: 22px; height: 22px; margin: auto; fill: currentColor }
+.icons button { padding: 4px; font-size: 13px } .icons .wide { grid-column: span 3 } .icons svg { display: block; width: 22px; height: 22px; margin: auto; fill: currentColor }
 
 .curve { display: block; width: 100%; background: var(--well); border-radius: 8px; margin-bottom: 10px; touch-action: none }
 .curve text { font-size: 10.500px; fill: var(--soft) }

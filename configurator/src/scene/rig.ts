@@ -3,8 +3,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { Live, Telemetry } from '../device/protocol';
 import type { Values } from '../device/board';
-import { BUTTON_COUNT, FACES, PEDALS, type ButtonLook, type Looks, type PedalId, type PedalLook } from '../config';
-import { ICONS } from '../icons';
+import { BUTTON_COUNT, FACES, PEDALS, type Looks, type PedalId, type PedalLook } from '../config';
+import { BUTTON_RADIUS, PLATE, buttonArt, dialArt, paint, plateArt, type Shape } from '../art';
 import { KNOBS, inputBit } from '../inputs';
 import { DASH, LED_COUNT, drawDash, ledColor, revLights } from './dash';
 import { faceGeometry } from './faces';
@@ -32,32 +32,41 @@ function solid(role: string, override?: THREE.Material): THREE.Group {
   return g;
 }
 
-const readable = (hex: string) => {
-  const c = new THREE.Color(hex);
-  return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b > 0.3 ? '#111' : '#fff';
-};
-
-export function drawLegend(ctx: CanvasRenderingContext2D, size: number, look: ButtonLook) {
-  ctx.clearRect(0, 0, size, size);
-  ctx.fillStyle = readable(look.color);
-  const icon = ICONS[look.icon];
-  if (icon) {
-    ctx.save();
-    ctx.translate(size * 0.12, size * 0.12);
-    ctx.scale((size * 0.76) / 24, (size * 0.76) / 24);
-    ctx.fill(new Path2D(icon.path), 'evenodd');
-    ctx.restore();
-    return;
-  }
-  const text = look.text.trim();
-  let px = size * 0.62;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  do { ctx.font = `800 ${px}px "Saira Variable", sans-serif`; px -= 2; } while (px > 8 && ctx.measureText(text).width > size * 0.92);
-  ctx.fillText(text, size / 2, size * 0.54);
+/** A flat drawing laid on the wheel, `width` × `height` mm. */
+function sticker(width: number, height: number, pixels: number) {
+  const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(width * pixels), height: Math.round(height * pixels) });
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height),
+    new THREE.MeshStandardMaterial({ map: texture, transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 }));
+  let key = '';
+  return {
+    mesh,
+    /** Draws again only when `what` changed. */
+    draw(what: string, shapes: () => Shape[], unit = pixels) {
+      if (key === what) return;
+      key = what;
+      paint(canvas.getContext('2d')!, shapes(), unit);
+      texture.needsUpdate = true;
+    },
+  };
 }
+type Sticker = ReturnType<typeof sticker>;
 
-interface ButtonNode { group: THREE.Group; cap: THREE.MeshStandardMaterial; canvas: HTMLCanvasElement; texture: THREE.Texture; press: number }
+/** Where the CAD leaves room for a knob's dial and name; the name needs a place given by the manifest. */
+interface DialPlace { outer: number; plate?: number[]; z?: number }
+const DIALS = (G as { dials?: DialPlace[] }).dials;
+const DIAL_OUTER = 11.2;
+/** Inner and outer radius of each dial, for the sheet to print. */
+export const dialSizes = () => KNOBS.map((n) => {
+  const box = new THREE.Box3();
+  for (const p of parts(`knob.${n}`)) box.expandByObject(new THREE.Mesh(p.geometry));
+  return { inner: box.isEmpty() ? 7.4 : (box.max.x - box.min.x) / 2 + 0.2, outer: DIALS?.[n - 1]?.outer ?? DIAL_OUTER };
+});
+
+interface ButtonNode { group: THREE.Group; cap: THREE.MeshStandardMaterial; art: Sticker; size: number; press: number }
+interface KnobNode { group: THREE.Group; cap: THREE.MeshStandardMaterial; dial: Sticker; plate: Sticker | null; inner: number; outer: number; turn: number; shown: number; press: number }
 
 interface PedalNode {
   root: THREE.Group; arm: THREE.Group; cylinder: THREE.Group; rod: THREE.Group; spring: THREE.Group;
@@ -84,7 +93,8 @@ export class RigScene {
   private grip = material('#17181a', 0.75);
   private wheelFace = material('#17181a', 0.5);
   private buttons: ButtonNode[] = [];
-  private knobs: { group: THREE.Group; turn: number; shown: number; press: number }[] = [];
+  private knobs: KnobNode[] = [];
+  private font = 0;
   private leds: THREE.MeshStandardMaterial[] = [];
   private inputs = 0;
   private paddles: { id: string; group: THREE.Group; press: number }[] = [];
@@ -144,7 +154,7 @@ export class RigScene {
     new ResizeObserver(() => { this.resize(); }).observe(canvas);
     this.resize();
     // Legends drawn before the font arrives would stay in the fallback face.
-    document.fonts?.load('800 40px "Saira Variable"').then(() => { for (const b of this.buttons) b.canvas.dataset.key = ''; });
+    document.fonts?.load('800 40px "Saira Variable"').then(() => { this.font++; });
   }
 
   private tag(o: THREE.Object3D, t: Target) { o.traverse((c) => this.targets.set(c, t)); }
@@ -179,27 +189,27 @@ export class RigScene {
       const cap = material('#c4161c', 0.45);
       const group = solid(`button.${i}`, cap);
       const box = new THREE.Box3().setFromObject(group), mid = box.getCenter(new THREE.Vector3());
-      const canvas = Object.assign(document.createElement('canvas'), { width: 128, height: 128 });
-      const texture = new THREE.CanvasTexture(canvas);
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.anisotropy = 8;
-      const size = (box.max.x - box.min.x) * 0.74;
-      const legend = new THREE.Mesh(new THREE.PlaneGeometry(size, size),
-        new THREE.MeshStandardMaterial({ map: texture, transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 }));
+      const size = (box.max.x - box.min.x) * 0.8;
+      const art = sticker(size, size, 12), legend = art.mesh;
       legend.position.set(mid.x, mid.y, box.max.z + 0.08);
       group.add(legend);
       group.userData.radius = (box.max.x - box.min.x) / 2;
       group.userData.centre = new THREE.Vector3(mid.x, mid.y, box.max.z - 1.6);
       this.wheel.add(group);
       this.tag(group, { kind: 'input', id: `btn${i}` });
-      this.buttons.push({ group, cap, canvas, texture, press: 0 });
+      this.buttons.push({ group, cap, art, size, press: 0 });
     }
   }
 
   private buildKnobs() {
+    const sizes = dialSizes(), face = new THREE.Box3().setFromObject(solid('wheel.face')).max.z;
     for (const n of KNOBS) {
-      const body = solid(`knob.${n}`), group = new THREE.Group();
-      if (!body.children.length) continue;
+      if (!parts(`knob.${n}`).length) continue;
+      const cap = material('#17181a', 0.45), group = new THREE.Group(), body = new THREE.Group();
+      // The cap takes the chosen colour; the mark on it, lighter and smaller, stays as in the CAD.
+      const all = parts(`knob.${n}`), corners = (p: (typeof all)[number]) => p.geometry.getAttribute('position').count;
+      const main = all.reduce((a, b) => (corners(b) > corners(a) ? b : a));
+      for (const p of all) body.add(new THREE.Mesh(p.geometry, p === main ? cap : material(p.color, 0.5)));
       const box = new THREE.Box3().setFromObject(body), mid = box.getCenter(new THREE.Vector3());
       body.position.set(-mid.x, -mid.y, 0);
       group.position.set(mid.x, mid.y, 0);
@@ -208,7 +218,18 @@ export class RigScene {
       group.userData.centre = new THREE.Vector3(mid.x, mid.y, box.min.z + 1.5);
       this.wheel.add(group);
       this.tag(group, { kind: 'input', id: `enc${n}_push` });
-      this.knobs[n - 1] = { group, turn: 0, shown: 0, press: 0 };
+      const place = DIALS?.[n - 1], { inner, outer } = sizes[n - 1], z = (place?.z ?? face) + 0.1;
+      const dial = sticker(outer * 2, outer * 2, 20);
+      dial.mesh.position.set(mid.x, mid.y, z);
+      this.wheel.add(dial.mesh);
+      this.tag(dial.mesh, { kind: 'input', id: `enc${n}_push` });
+      const plate = place?.plate ? sticker(PLATE.width, PLATE.height, 20) : null;
+      if (plate) {
+        plate.mesh.position.set(place!.plate![0], place!.plate![1], (place!.plate![2] ?? face) + 0.1);
+        this.wheel.add(plate.mesh);
+        this.tag(plate.mesh, { kind: 'input', id: `enc${n}_push` });
+      }
+      this.knobs[n - 1] = { group, cap, dial, plate, inner, outer, turn: 0, shown: 0, press: 0 };
     }
   }
 
@@ -348,12 +369,16 @@ export class RigScene {
     this.grip.color.set(looks.grip);
     this.wheelFace.color.set(looks.face);
     this.buttons.forEach((b, i) => {
-      const look = looks.buttons[i], key = JSON.stringify(look);
-      if (b.canvas.dataset.key === key) return;
-      b.canvas.dataset.key = key;
+      const look = looks.buttons[i];
       b.cap.color.set(look.color);
-      drawLegend(b.canvas.getContext('2d')!, 128, look);
-      b.texture.needsUpdate = true;
+      b.art.draw(JSON.stringify([look, this.font]), () => buttonArt(look), (b.size * 12) / 2 / BUTTON_RADIUS);
+    });
+    this.knobs.forEach((k, i) => {
+      const look = looks.knobs[i], key = JSON.stringify([look, this.font]);
+      k.cap.color.set(look.color);
+      k.dial.mesh.visible = look.scale !== 'none';
+      k.dial.draw(key, () => dialArt(look, k.inner, k.outer));
+      if (k.plate) { k.plate.mesh.visible = !!look.text.trim(); k.plate.draw(key, () => plateArt(look)); }
     });
     for (const id of PEDALS) this.setFace(id, looks.pedals[id]);
     this.clutchBase.visible = looks.pedals.clutch.installed;
