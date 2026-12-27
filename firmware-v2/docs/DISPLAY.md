@@ -39,6 +39,10 @@ impaginare e non servono font:
 | FFB, NM | forza impostata in % e coppia in questo momento |
 | TC, ABS | livello, su fondo verde mentre intervengono |
 
+Il distacco è rispetto al tuo miglior giro della sessione. Il carburante è in litri, nei giochi F1 in kg.
+I giochi F1 danno i livelli di TC e ABS ma non dicono quando intervengono, quindi lì il fondo non si
+accende.
+
 Un trattino vuol dire che il gioco non manda quel dato. Le soglie delle gomme sono mie e uguali per
 tutte le mescole.
 

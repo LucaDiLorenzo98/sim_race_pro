@@ -230,8 +230,8 @@ struct Telemetry {
   uint8_t position, cars;
   uint16_t lap, laps;
   uint32_t lap_ms, last_ms, best_ms;  // 0 = none
-  int32_t delta_ms;
-  uint16_t fuel_dl, fuel_laps_d;      // 0.1 l, 0.1 laps
+  int32_t delta_ms;                   // to the best lap of the session, negative = faster
+  uint16_t fuel_dl, fuel_laps_d;      // 0.1 l (0.1 kg in the F1 games), 0.1 laps
   uint8_t tc_level, abs_level;
   uint16_t brake_bias_d;              // 0.1 %
   uint8_t tyre_c[4];                  // FL FR RL RR
