@@ -158,9 +158,10 @@ bool read(uint32_t& raw) {
   }
   // Bit 7 of each port is left alone: newer MCP23017 data sheets make it output only.
   raw = uint32_t(a[0] & 0x7F)                                // buttons 1..7
-      | uint32_t(a[1] & 0x7F) << 7                           // buttons 8..12, paddles
-      | uint32_t(b[0] & 0x3F) << srp::RAW_ENC1_A             // encoder contacts
-      | uint32_t(b[1] & 0x07) << srp::RAW_ENC1_PUSH;         // encoder buttons
+      | uint32_t(a[1] & 0x7F) << 7                           // buttons 8..11, spare, paddles
+      | uint32_t(b[0] & 0x3F) << srp::RAW_ENC1_A             // contacts of encoders 1..3
+      | uint32_t(b[1] & 0x07) << srp::RAW_ENC1_PUSH          // and their buttons
+      | uint32_t((b[1] >> 3) & 0x07) << srp::RAW_ENC4_A;     // encoder 4: A, B, button
   return true;
 }
 
@@ -173,10 +174,11 @@ void leds(const float brightness[srp::LED_COUNT]) {
   }
   constexpr int GROUP = 4;
   const int first = led_group * GROUP;
-  led_group = (led_group + 1) % (srp::LED_COUNT / GROUP);
+  const int count = srp::LED_COUNT - first < GROUP ? srp::LED_COUNT - first : GROUP;
+  led_group = (led_group + 1) % ((srp::LED_COUNT + GROUP - 1) / GROUP);
   uint8_t data[GROUP * 4];
   bool changed = false;
-  for (int n = 0; n < GROUP; ++n) {
+  for (int n = 0; n < count; ++n) {
     const float b = brightness[first + n];
     const auto level = uint16_t(b * b * 4095.0f);  // the eye is not linear
     changed |= !led_valid[first + n] || led_sent[first + n] != level;
@@ -186,8 +188,8 @@ void leds(const float brightness[srp::LED_COUNT]) {
     data[4 * n + 3] = uint8_t(level >> 8);
   }
   if (!changed) return;
-  const bool ok = write(LED_DRIVER, uint8_t(0x06 + 4 * first), data, sizeof(data));
-  for (int n = 0; n < GROUP; ++n) led_valid[first + n] = ok;
+  const bool ok = write(LED_DRIVER, uint8_t(0x06 + 4 * first), data, 4 * count);
+  for (int n = 0; n < count; ++n) led_valid[first + n] = ok;
 }
 
 }  // namespace wheel_bus

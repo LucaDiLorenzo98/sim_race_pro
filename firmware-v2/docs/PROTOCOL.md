@@ -1,4 +1,4 @@
-# USB protocol, version 1.0
+# USB protocol, version 1.1
 
 The board is a full-speed USB device with two HID interfaces, so Windows needs no driver.
 
@@ -112,8 +112,9 @@ Ranges, defaults and comments are in `params.def`. Types are `float` (IEEE 754, 
 Values that are not listed do nothing.
 
 Inputs in order, which is both the bit in `Live.inputs` and the offset from `0x0400`: buttons 1..12
-(0..11), left paddle (12), right paddle (13), then clockwise, counter-clockwise and push for encoder 1
-(14..16), encoder 2 (17..19) and encoder 3 (20..22).
+(0..11; the wheel has 11, number 12 is a spare), left paddle (12), right paddle (13), then clockwise, counter-clockwise and push for encoder 1
+(14..16), encoder 2 (17..19), encoder 3 (20..22) and, since 1.1, encoder 4 (23..25).
+`Live.encoder` counts the detents of encoders 1 to 3 only.
 
 ## Actions
 

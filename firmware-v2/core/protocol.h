@@ -8,7 +8,7 @@
 namespace srp {
 
 constexpr uint8_t PROTOCOL_MAJOR = 1;  // breaking change
-constexpr uint8_t PROTOCOL_MINOR = 0;  // additions only
+constexpr uint8_t PROTOCOL_MINOR = 1;  // additions only
 
 // Temporary ids: 0x1209/0x0001 is the pid.codes range reserved for private tests.
 constexpr uint16_t USB_VID = 0x1209;
@@ -110,11 +110,12 @@ enum LiveFlags : uint8_t {
 
 // Bit positions in Live::inputs, and offset of the parameter 0x0400 + n.
 enum Input : uint8_t {
-  IN_BTN1 = 0, IN_BTN12 = 11,
+  IN_BTN1 = 0, IN_BTN12 = 11,     // button 12 is a spare input
   IN_PADDLE_LEFT = 12, IN_PADDLE_RIGHT = 13,
   IN_ENC1_CW = 14, IN_ENC1_CCW, IN_ENC1_PUSH,
   IN_ENC2_CW, IN_ENC2_CCW, IN_ENC2_PUSH,
   IN_ENC3_CW, IN_ENC3_CCW, IN_ENC3_PUSH,
+  IN_ENC4_CW, IN_ENC4_CCW, IN_ENC4_PUSH,  // since 1.1
   IN_COUNT,
 };
 
@@ -204,7 +205,7 @@ struct Live {
   uint16_t axis_out[4];     // after calibration, dead zones and curve
   uint32_t inputs;          // physical inputs, bit = Input
   uint32_t buttons;         // HID buttons as the game sees them, bit 0 = button 1
-  int16_t encoder[3];       // detents since power-on, clockwise positive
+  int16_t encoder[3];       // encoders 1..3, detents since power-on, clockwise positive
   uint8_t flags;            // LiveFlags
   uint8_t page;
   uint8_t cal_progress;     // 0..100 while Calibrating

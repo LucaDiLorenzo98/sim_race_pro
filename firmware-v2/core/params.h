@@ -27,7 +27,7 @@ extern const ParamDef PARAM_TABLE[PARAM_COUNT];
 
 constexpr uint16_t PEDAL_STRIDE = P_brake_raw_min - P_throttle_raw_min;
 constexpr int AXIS_COUNT = 4;
-constexpr int LED_COUNT = 12;
+constexpr int LED_COUNT = 14;
 constexpr int PAGE_COUNT = 4;
 
 // Flash image: header followed by {id, value} records. Records with ids this

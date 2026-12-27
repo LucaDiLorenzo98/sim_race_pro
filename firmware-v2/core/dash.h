@@ -17,7 +17,7 @@ struct DashStatus {
   uint32_t faults = 0;
 };
 
-// Brightness of the 12 rev lights, 0..1.
+// Brightness of the rev lights, 0..1.
 void rev_lights(const Telemetry& t, bool fresh, const Params& p, uint32_t now_ms,
                 float out[LED_COUNT]);
 

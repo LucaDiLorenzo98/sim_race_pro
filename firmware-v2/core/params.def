@@ -74,7 +74,7 @@ PI(0x0407, input, btn8,             0, 255, 8)
 PI(0x0408, input, btn9,             0, 255, 9)
 PI(0x0409, input, btn10,            0, 255, 10)
 PI(0x040A, input, btn11,            0, 255, 11)
-PI(0x040B, input, btn12,            0, 255, 12)
+PI(0x040B, input, btn12,            0, 255, 12)               // spare: the wheel has 11 buttons
 PI(0x040C, input, paddle_left,      0, 255, 13)
 PI(0x040D, input, paddle_right,     0, 255, 14)
 PI(0x040E, input, enc1_cw,          0, 255, 15)               // TC
@@ -86,6 +86,9 @@ PI(0x0413, input, enc2_push,        0, 255, 67)               // next display pa
 PI(0x0414, input, enc3_cw,          0, 255, 18)               // ABS
 PI(0x0415, input, enc3_ccw,         0, 255, 19)
 PI(0x0416, input, enc3_push,        0, 255, 20)
+PI(0x0417, input, enc4_cw,          0, 255, 21)
+PI(0x0418, input, enc4_ccw,         0, 255, 22)
+PI(0x0419, input, enc4_push,        0, 255, 23)
 PI(0x0440, input, encoder_pulse_ms, 10, 200, 30)              // how long a detent holds its button
 PI(0x0441, input, encoder_edges,    1, 4, 4)                  // quadrature edges per detent
 PI(0x0442, input, debounce_ms,      0, 50, 5)

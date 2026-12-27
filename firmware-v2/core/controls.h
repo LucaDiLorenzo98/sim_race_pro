@@ -20,15 +20,18 @@ class Pedal {
 // Raw wiring of the wheel, one bit per switch, 1 = closed. The board driver
 // fills it from the two MCP23017 expanders (docs/HARDWARE.md).
 enum WheelRaw : uint8_t {
-  RAW_BTN1 = 0,            // 12 buttons, then the paddles
+  RAW_BTN1 = 0,            // 11 buttons and a spare, then the paddles
   RAW_PADDLE_LEFT = 12,
   RAW_PADDLE_RIGHT = 13,
   RAW_ENC1_A = 14, RAW_ENC1_B,
   RAW_ENC2_A, RAW_ENC2_B,
   RAW_ENC3_A, RAW_ENC3_B,
   RAW_ENC1_PUSH = 20, RAW_ENC2_PUSH, RAW_ENC3_PUSH,
+  RAW_ENC4_A = 23, RAW_ENC4_B, RAW_ENC4_PUSH,
   RAW_COUNT,
 };
+
+constexpr int WHEEL_ENCODERS = 4;
 
 struct InputResult {
   uint32_t physical = 0;   // bit = Input
@@ -52,12 +55,12 @@ class WheelInputs {
   uint32_t stable_ = 0;
   uint32_t changed_ms_[RAW_COUNT] = {};
   bool have_sample_ = false;
-  uint8_t quad_[3] = {};
-  int8_t edges_[3] = {};
-  int16_t detents_[3] = {};
-  uint8_t pending_[3][2] = {};      // detents waiting to become a pulse
-  uint32_t pulse_ms_[3][2] = {};    // start of the running pulse
-  enum class Pulse : uint8_t { Idle, On, Gap } pulse_[3][2] = {};
+  uint8_t quad_[WHEEL_ENCODERS] = {};
+  int8_t edges_[WHEEL_ENCODERS] = {};
+  int16_t detents_[WHEEL_ENCODERS] = {};
+  uint8_t pending_[WHEEL_ENCODERS][2] = {};      // detents waiting to become a pulse
+  uint32_t pulse_ms_[WHEEL_ENCODERS][2] = {};    // start of the running pulse
+  enum class Pulse : uint8_t { Idle, On, Gap } pulse_[WHEEL_ENCODERS][2] = {};
   uint32_t last_physical_ = 0;
 };
 

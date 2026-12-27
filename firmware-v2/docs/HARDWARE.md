@@ -20,6 +20,8 @@ ODrive 0.5.6 sources and the NuttX port for this board. **Clones have not been c
 Points to check on the real board:
 
 - **Handbrake:** PB2 has no analogue function. An analogue handbrake needs a different pin.
+- **Brake:** GPIO4 reads the load cell. The Hall sensor on the brake has no board pin and no contact
+  in the pedal connector yet, so the firmware does not use it.
 - **Wheel presence:** contact 10 of the wheel connector has no board pin assigned. The firmware
   recognises the wheel by the answers of its I2C chips and drops the torque within about 20 ms.
 - **Noise filters:** from version 3.5, GPIO1, 2, 6, 7 and 8 have suppression filters. The serial
@@ -41,14 +43,16 @@ shifter: at 5 V they do not reliably recognise 3.3 V as high.
 | Chip | Pins | Contact |
 |---|---|---|
 | `0x20` | GPA0–GPA6 | buttons 1–7 |
-| `0x20` | GPB0–GPB4 | buttons 8–12 |
+| `0x20` | GPB0–GPB3 | buttons 8–11 |
+| `0x20` | GPB4 | spare, works as button 12 |
 | `0x20` | GPB5, GPB6 | left paddle, right paddle |
 | `0x21` | GPA0–GPA5 | encoder 1 A, B, encoder 2 A, B, encoder 3 A, B |
 | `0x21` | GPB0–GPB2 | push button of encoder 1, 2, 3 |
+| `0x21` | GPB3, GPB4, GPB5 | encoder 4 A, B, push button |
 
-GPA7 and GPB7 stay unused: recent data sheets allow them only as outputs.
+GPA6 and GPB6 of `0x21` are free. GPA7 and GPB7 stay unused on both chips: recent data sheets allow them only as outputs.
 
-The rev lights are driven by a PCA9685 at `0x40`, outputs 0–11 from left to right. The project
+The rev lights are driven by a PCA9685 at `0x40`, outputs 0–13 from left to right. The project
 document does not name a chip; this one is my choice and is confined to `wheel_bus.cpp`.
 
 ## Display

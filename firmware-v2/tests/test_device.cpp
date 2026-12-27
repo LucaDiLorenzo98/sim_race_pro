@@ -241,7 +241,8 @@ TEST(protocol_hello_and_errors) {
   CHECK(f.cmd == 0x81 && f.seq == 7 && f.status == 0 && f.len == sizeof(HelloReply));
   HelloReply h;
   std::memcpy(&h, f.payload, sizeof(h));
-  CHECK(h.protocol_major == 1 && h.param_count == PARAM_COUNT && h.input_count == 23);
+  CHECK(h.protocol_major == 1 && h.protocol_minor == 1 && h.param_count == PARAM_COUNT);
+  CHECK(h.input_count == 26 && h.led_count == 14);
   CHECK(std::string(h.name) == "SIM Race PRO 2");
 
   CHECK(rig.send(Cmd(0x7E)).status == uint8_t(Status::UnknownCommand));

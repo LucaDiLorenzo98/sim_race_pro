@@ -106,6 +106,32 @@ TEST(actions_hat_and_internal_commands) {
   CHECK(w.step(103, p).buttons == 0);
 }
 
+TEST(every_encoder_has_its_own_inputs) {
+  const uint8_t a[] = {RAW_ENC1_A, RAW_ENC2_A, RAW_ENC3_A, RAW_ENC4_A};
+  const uint8_t push[] = {RAW_ENC1_PUSH, RAW_ENC2_PUSH, RAW_ENC3_PUSH, RAW_ENC4_PUSH};
+  Params p;
+  for (int e = 0; e < WHEEL_ENCODERS; ++e) {
+    WheelInputs w;
+    uint32_t t = 100;
+    auto seen_while = [&](std::initializer_list<uint32_t> raws) {
+      uint32_t seen = 0;
+      for (uint32_t raw : raws) {
+        w.sample(raw, t += 10, p);
+        seen |= w.step(t, p).physical;
+      }
+      for (int n = 0; n < 100; ++n) seen |= w.step(++t, p).physical;
+      return seen;
+    };
+    w.sample(0, t, p);
+    auto ab = [&](uint32_t v) { return v << a[e]; };
+    const uint32_t one = seen_while({ab(1), ab(3), ab(2), ab(0)});
+    const uint32_t other = seen_while({ab(2), ab(3), ab(1), ab(0)});
+    CHECK((one | other) == 3u << (IN_ENC1_CW + 3 * e) && one != other);
+    CHECK(w.detents(e) == 0);
+    CHECK(seen_while({1u << push[e], 0}) == 1u << (IN_ENC1_PUSH + 3 * e));
+  }
+}
+
 TEST(rev_lights_fill_then_blink) {
   Params p;
   Telemetry t{};

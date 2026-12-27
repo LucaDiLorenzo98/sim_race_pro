@@ -29,10 +29,22 @@ uint16_t Pedal::step(uint16_t raw, const Params& p, int axis, float dt) {
   return static_cast<uint16_t>(clampf(y, 0.0f, 1.0f) * 65535.0f + 0.5f);
 }
 
+namespace {
+
+constexpr uint8_t ENC_A[WHEEL_ENCODERS] = {RAW_ENC1_A, RAW_ENC2_A, RAW_ENC3_A, RAW_ENC4_A};
+constexpr uint8_t ENC_PUSH[WHEEL_ENCODERS] = {RAW_ENC1_PUSH, RAW_ENC2_PUSH, RAW_ENC3_PUSH,
+                                              RAW_ENC4_PUSH};
+
+bool is_quadrature(int n) {
+  return (n >= RAW_ENC1_A && n <= RAW_ENC3_B) || n == RAW_ENC4_A || n == RAW_ENC4_B;
+}
+
+}  // namespace
+
 void WheelInputs::clear() {
   stable_ = 0;
   have_sample_ = false;
-  for (int e = 0; e < 3; ++e) {
+  for (int e = 0; e < WHEEL_ENCODERS; ++e) {
     edges_[e] = 0;
     for (int d = 0; d < 2; ++d) {
       pending_[e][d] = 0;
@@ -49,22 +61,22 @@ void WheelInputs::turn(int encoder, int direction) {
 }
 
 void WheelInputs::sample(uint32_t raw, uint32_t now_ms, const Params& p) {
-  auto quad = [raw](int e) { return static_cast<uint8_t>((raw >> (RAW_ENC1_A + 2 * e)) & 3); };
+  auto quad = [raw](int e) { return static_cast<uint8_t>((raw >> ENC_A[e]) & 3); };
   if (!have_sample_) {
     // Take the first reading as it is, without triggering commands or detents.
     have_sample_ = true;
     stable_ = raw;
     last_physical_ = raw & 0x3FFFu;
-    for (int e = 0; e < 3; ++e)
-      if (raw & (1u << (RAW_ENC1_PUSH + e))) last_physical_ |= 1u << (IN_ENC1_PUSH + 3 * e);
-    for (int e = 0; e < 3; ++e) quad_[e] = quad(e);
+    for (int e = 0; e < WHEEL_ENCODERS; ++e)
+      if (raw & (1u << ENC_PUSH[e])) last_physical_ |= 1u << (IN_ENC1_PUSH + 3 * e);
+    for (int e = 0; e < WHEEL_ENCODERS; ++e) quad_[e] = quad(e);
     return;
   }
 
   // A switch reacts at once and then ignores its own bounce.
   const auto debounce = static_cast<uint32_t>(p.i(P_input_debounce_ms));
   for (int n = 0; n < RAW_COUNT; ++n) {
-    if (n >= RAW_ENC1_A && n <= RAW_ENC3_B) continue;
+    if (is_quadrature(n)) continue;
     const uint32_t bit = 1u << n;
     if (((raw ^ stable_) & bit) && now_ms - changed_ms_[n] >= debounce) {
       stable_ ^= bit;
@@ -75,7 +87,7 @@ void WheelInputs::sample(uint32_t raw, uint32_t now_ms, const Params& p) {
   // Quadrature needs no debouncing: bounce goes one step and back.
   static const int8_t STEP[16] = {0, 1, -1, 0, -1, 0, 0, 1, 1, 0, 0, -1, 0, -1, 1, 0};
   const int per_detent = p.i(P_input_encoder_edges);
-  for (int e = 0; e < 3; ++e) {
+  for (int e = 0; e < WHEEL_ENCODERS; ++e) {
     const uint8_t now = quad(e);
     edges_[e] = static_cast<int8_t>(edges_[e] + STEP[(quad_[e] << 2) | now]);
     quad_[e] = now;
@@ -96,7 +108,7 @@ InputResult WheelInputs::step(uint32_t now_ms, const Params& p) {
   out.physical = stable_ & 0x3FFFu;  // buttons and paddles keep their position
 
   const auto pulse_ms = static_cast<uint32_t>(p.i(P_input_encoder_pulse_ms));
-  for (int e = 0; e < 3; ++e) {
+  for (int e = 0; e < WHEEL_ENCODERS; ++e) {
     for (int d = 0; d < 2; ++d) {
       Pulse& state = pulse_[e][d];
       if (state == Pulse::On && now_ms - pulse_ms_[e][d] >= pulse_ms) {
@@ -111,7 +123,7 @@ InputResult WheelInputs::step(uint32_t now_ms, const Params& p) {
       }
       if (state == Pulse::On) out.physical |= 1u << (IN_ENC1_CW + 3 * e + d);
     }
-    if (stable_ & (1u << (RAW_ENC1_PUSH + e))) out.physical |= 1u << (IN_ENC1_PUSH + 3 * e);
+    if (stable_ & (1u << ENC_PUSH[e])) out.physical |= 1u << (IN_ENC1_PUSH + 3 * e);
   }
 
   const uint32_t pressed = out.physical & ~last_physical_;
