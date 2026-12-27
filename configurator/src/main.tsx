@@ -1,4 +1,6 @@
 import '@fontsource-variable/saira/wght.css';
+import '@fontsource/saira-semi-condensed/latin-700.css';
+import '@fontsource/saira-semi-condensed/latin-800.css';
 import './style.css';
 import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';

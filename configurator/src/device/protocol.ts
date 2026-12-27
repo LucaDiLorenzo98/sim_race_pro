@@ -58,6 +58,10 @@ export interface Live {
   gainPct: number;
 }
 
+/** Tyres, as the display names them; 0 = the game does not tell. */
+export const Compound = { Unknown: 0, Soft: 1, Medium: 2, Hard: 3, Intermediate: 4, Wet: 5 } as const;
+
+/** Fields the running game does not give are 0 or false. */
 export interface Telemetry {
   game: string;
   paused: boolean;
@@ -68,8 +72,28 @@ export interface Telemetry {
   throttle: number;     // 0..1
   brake: number;        // 0..1
   latG: number;
-  abs: boolean;
+  abs: boolean;         // working right now
   tc: boolean;
+  limiter: boolean;     // pit limiter
+  drs: boolean;         // wing open
+  ers: boolean;         // battery and mguk are real
+  boost: boolean;       // overtake mode in use
+  battery: number;      // 0..1
+  mguk: number;         // -1 = harvesting, 1 = pushing
+  compound: number;
+  position: number;
+  lap: number;
+  laps: number;
+  lapMs: number;
+  lastMs: number;
+  bestMs: number;
+  deltaMs: number;
+  fuel: number;         // litres or kg, as the game counts it
+  fuelLaps: number;
+  tcLevel: number;
+  absLevel: number;
+  brakeBias: number;    // % at the front
+  tyres: number[];      // °C: front left, front right, rear left, rear right
 }
 
 export function encodeFrame(cmd: number, seq: number, payload: Uint8Array = new Uint8Array(), status = 0): Uint8Array {

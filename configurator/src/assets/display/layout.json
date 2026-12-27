@@ -1,0 +1,1262 @@
+{
+ "width": 800,
+ "height": 480,
+ "font": "Saira Semi Condensed",
+ "inks": {
+  "White": {
+   "text": "#ffffff",
+   "background": "#080c10"
+  },
+  "Green": {
+   "text": "#29d35a",
+   "background": "#080c10"
+  },
+  "Yellow": {
+   "text": "#ffd318",
+   "background": "#080c10"
+  },
+  "Red": {
+   "text": "#ff2829",
+   "background": "#080c10"
+  },
+  "Purple": {
+   "text": "#c659ff",
+   "background": "#080c10"
+  },
+  "Dim": {
+   "text": "#5a656b",
+   "background": "#080c10"
+  },
+  "OnGreen": {
+   "text": "#000000",
+   "background": "#29d35a"
+  },
+  "OnYellow": {
+   "text": "#000000",
+   "background": "#ffd318"
+  },
+  "OnRed": {
+   "text": "#ffffff",
+   "background": "#ff2829"
+  },
+  "OnBlue": {
+   "text": "#000000",
+   "background": "#398eff"
+  }
+ },
+ "fonts": {
+  "Medium": {
+   "weight": 700,
+   "cap_height": 25
+  },
+  "Large": {
+   "weight": 700,
+   "cap_height": 44
+  },
+  "Huge": {
+   "weight": 800,
+   "cap_height": 104
+  },
+  "Gear": {
+   "weight": 800,
+   "cap_height": 168
+  }
+ },
+ "pictures": [
+  "00_race_off.png",
+  "01_race_on.png",
+  "02_car_off.png",
+  "03_car_on.png",
+  "04_pedals_off.png",
+  "05_pedals_on.png",
+  "06_force_off.png",
+  "07_force_on.png",
+  "08_glyphs.png",
+  "09_glyphs.png",
+  "10_glyphs.png",
+  "11_glyphs.png"
+ ],
+ "pages": [
+  {
+   "name": "race",
+   "texts": [
+    {
+     "id": "LapTime",
+     "label": "",
+     "font": "Medium",
+     "cell": [
+      52,
+      8,
+      228,
+      56
+     ],
+     "box": [
+      54,
+      10,
+      224,
+      52
+     ]
+    },
+    {
+     "id": "Laps",
+     "label": "",
+     "font": "Medium",
+     "cell": [
+      284,
+      8,
+      232,
+      56
+     ],
+     "box": [
+      286,
+      10,
+      228,
+      52
+     ]
+    },
+    {
+     "id": "Delta",
+     "label": "",
+     "font": "Medium",
+     "cell": [
+      520,
+      8,
+      228,
+      56
+     ],
+     "box": [
+      522,
+      10,
+      224,
+      52
+     ]
+    },
+    {
+     "id": "Speed",
+     "label": "KM/H",
+     "font": "Large",
+     "cell": [
+      52,
+      68,
+      228,
+      92
+     ],
+     "box": [
+      54,
+      70,
+      224,
+      69
+     ]
+    },
+    {
+     "id": "Rpm",
+     "label": "RPM",
+     "font": "Medium",
+     "cell": [
+      52,
+      164,
+      112,
+      68
+     ],
+     "box": [
+      54,
+      166,
+      108,
+      45
+     ]
+    },
+    {
+     "id": "BrakeBias",
+     "label": "BBAL",
+     "font": "Medium",
+     "cell": [
+      168,
+      164,
+      112,
+      68
+     ],
+     "box": [
+      170,
+      166,
+      108,
+      45
+     ]
+    },
+    {
+     "id": "Soc",
+     "label": "SOC",
+     "font": "Medium",
+     "cell": [
+      52,
+      236,
+      112,
+      68
+     ],
+     "box": [
+      54,
+      238,
+      108,
+      45
+     ]
+    },
+    {
+     "id": "Position",
+     "label": "POS",
+     "font": "Medium",
+     "cell": [
+      168,
+      236,
+      112,
+      68
+     ],
+     "box": [
+      170,
+      238,
+      108,
+      45
+     ]
+    },
+    {
+     "id": "TyreFL",
+     "label": "",
+     "font": "Medium",
+     "cell": [
+      52,
+      308,
+      112,
+      58
+     ],
+     "box": [
+      54,
+      310,
+      108,
+      54
+     ]
+    },
+    {
+     "id": "TyreFR",
+     "label": "",
+     "font": "Medium",
+     "cell": [
+      168,
+      308,
+      112,
+      58
+     ],
+     "box": [
+      170,
+      310,
+      108,
+      54
+     ]
+    },
+    {
+     "id": "TyreRL",
+     "label": "",
+     "font": "Medium",
+     "cell": [
+      52,
+      370,
+      112,
+      58
+     ],
+     "box": [
+      54,
+      372,
+      108,
+      54
+     ]
+    },
+    {
+     "id": "TyreRR",
+     "label": "",
+     "font": "Medium",
+     "cell": [
+      168,
+      370,
+      112,
+      58
+     ],
+     "box": [
+      170,
+      372,
+      108,
+      54
+     ]
+    },
+    {
+     "id": "Gear",
+     "label": "",
+     "font": "Gear",
+     "cell": [
+      284,
+      68,
+      232,
+      236
+     ],
+     "box": [
+      286,
+      70,
+      228,
+      232
+     ]
+    },
+    {
+     "id": "Mode",
+     "label": "",
+     "font": "Medium",
+     "cell": [
+      284,
+      308,
+      232,
+      58
+     ],
+     "box": [
+      286,
+      310,
+      228,
+      54
+     ]
+    },
+    {
+     "id": "Compound",
+     "label": "TYRE",
+     "font": "Medium",
+     "cell": [
+      284,
+      370,
+      114,
+      58
+     ],
+     "box": [
+      286,
+      372,
+      110,
+      35
+     ]
+    },
+    {
+     "id": "Drs",
+     "label": "WING",
+     "font": "Medium",
+     "cell": [
+      402,
+      370,
+      114,
+      58
+     ],
+     "box": [
+      404,
+      372,
+      110,
+      35
+     ]
+    },
+    {
+     "id": "Last",
+     "label": "LAST",
+     "font": "Medium",
+     "cell": [
+      520,
+      68,
+      228,
+      56
+     ],
+     "box": [
+      522,
+      70,
+      224,
+      33
+     ]
+    },
+    {
+     "id": "Best",
+     "label": "BEST",
+     "font": "Medium",
+     "cell": [
+      520,
+      128,
+      228,
+      56
+     ],
+     "box": [
+      522,
+      130,
+      224,
+      33
+     ]
+    },
+    {
+     "id": "Fuel",
+     "label": "FUEL",
+     "font": "Medium",
+     "cell": [
+      520,
+      188,
+      112,
+      56
+     ],
+     "box": [
+      522,
+      190,
+      108,
+      33
+     ]
+    },
+    {
+     "id": "FuelLaps",
+     "label": "LAPS",
+     "font": "Medium",
+     "cell": [
+      636,
+      188,
+      112,
+      56
+     ],
+     "box": [
+      638,
+      190,
+      108,
+      33
+     ]
+    },
+    {
+     "id": "Gain",
+     "label": "FFB",
+     "font": "Medium",
+     "cell": [
+      520,
+      248,
+      112,
+      56
+     ],
+     "box": [
+      522,
+      250,
+      108,
+      33
+     ]
+    },
+    {
+     "id": "Torque",
+     "label": "NM",
+     "font": "Medium",
+     "cell": [
+      636,
+      248,
+      112,
+      56
+     ],
+     "box": [
+      638,
+      250,
+      108,
+      33
+     ]
+    },
+    {
+     "id": "Tc",
+     "label": "TC",
+     "font": "Large",
+     "cell": [
+      520,
+      308,
+      112,
+      120
+     ],
+     "box": [
+      522,
+      310,
+      108,
+      97
+     ]
+    },
+    {
+     "id": "Abs",
+     "label": "ABS",
+     "font": "Large",
+     "cell": [
+      636,
+      308,
+      112,
+      120
+     ],
+     "box": [
+      638,
+      310,
+      108,
+      97
+     ]
+    }
+   ],
+   "bars": [
+    {
+     "id": "Battery",
+     "cell": [
+      8,
+      8,
+      36,
+      420
+     ],
+     "direction": "up",
+     "segments": 20,
+     "colors": [
+      [
+       0,
+       "#ff2829"
+      ],
+      [
+       4,
+       "#29c7ce"
+      ]
+     ]
+    },
+    {
+     "id": "Mguk",
+     "cell": [
+      756,
+      8,
+      36,
+      420
+     ],
+     "direction": "up",
+     "segments": 20,
+     "colors": [
+      [
+       0,
+       "#ff2829"
+      ],
+      [
+       10,
+       "#29d35a"
+      ]
+     ]
+    },
+    {
+     "id": "Revs",
+     "cell": [
+      8,
+      438,
+      784,
+      34
+     ],
+     "direction": "right",
+     "segments": 40,
+     "colors": [
+      [
+       0,
+       "#29d35a"
+      ],
+      [
+       24,
+       "#ff2829"
+      ],
+      [
+       34,
+       "#c659ff"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "car",
+   "texts": [
+    {
+     "id": "LapTime",
+     "label": "",
+     "font": "Medium",
+     "cell": [
+      52,
+      8,
+      228,
+      56
+     ],
+     "box": [
+      54,
+      10,
+      224,
+      52
+     ]
+    },
+    {
+     "id": "Mode",
+     "label": "",
+     "font": "Medium",
+     "cell": [
+      284,
+      8,
+      232,
+      56
+     ],
+     "box": [
+      286,
+      10,
+      228,
+      52
+     ]
+    },
+    {
+     "id": "Delta",
+     "label": "",
+     "font": "Medium",
+     "cell": [
+      520,
+      8,
+      228,
+      56
+     ],
+     "box": [
+      522,
+      10,
+      224,
+      52
+     ]
+    },
+    {
+     "id": "TyreFL",
+     "label": "FL",
+     "font": "Large",
+     "cell": [
+      52,
+      68,
+      160,
+      100
+     ],
+     "box": [
+      54,
+      70,
+      156,
+      77
+     ]
+    },
+    {
+     "id": "TyreFR",
+     "label": "FR",
+     "font": "Large",
+     "cell": [
+      588,
+      68,
+      160,
+      100
+     ],
+     "box": [
+      590,
+      70,
+      156,
+      77
+     ]
+    },
+    {
+     "id": "TyreRL",
+     "label": "RL",
+     "font": "Large",
+     "cell": [
+      52,
+      252,
+      160,
+      100
+     ],
+     "box": [
+      54,
+      254,
+      156,
+      77
+     ]
+    },
+    {
+     "id": "TyreRR",
+     "label": "RR",
+     "font": "Large",
+     "cell": [
+      588,
+      252,
+      160,
+      100
+     ],
+     "box": [
+      590,
+      254,
+      156,
+      77
+     ]
+    },
+    {
+     "id": "Compound",
+     "label": "TYRE",
+     "font": "Medium",
+     "cell": [
+      52,
+      172,
+      160,
+      76
+     ],
+     "box": [
+      54,
+      174,
+      156,
+      53
+     ]
+    },
+    {
+     "id": "BrakeBias",
+     "label": "BBAL",
+     "font": "Medium",
+     "cell": [
+      588,
+      172,
+      160,
+      76
+     ],
+     "box": [
+      590,
+      174,
+      156,
+      53
+     ]
+    },
+    {
+     "id": "Speed",
+     "label": "KM/H",
+     "font": "Medium",
+     "cell": [
+      52,
+      356,
+      114,
+      72
+     ],
+     "box": [
+      54,
+      358,
+      110,
+      49
+     ]
+    },
+    {
+     "id": "GearSmall",
+     "label": "GEAR",
+     "font": "Medium",
+     "cell": [
+      170,
+      356,
+      114,
+      72
+     ],
+     "box": [
+      172,
+      358,
+      110,
+      49
+     ]
+    },
+    {
+     "id": "Soc",
+     "label": "SOC",
+     "font": "Medium",
+     "cell": [
+      288,
+      356,
+      110,
+      72
+     ],
+     "box": [
+      290,
+      358,
+      106,
+      49
+     ]
+    },
+    {
+     "id": "LatG",
+     "label": "G LAT",
+     "font": "Medium",
+     "cell": [
+      402,
+      356,
+      110,
+      72
+     ],
+     "box": [
+      404,
+      358,
+      106,
+      49
+     ]
+    },
+    {
+     "id": "Fuel",
+     "label": "FUEL",
+     "font": "Medium",
+     "cell": [
+      516,
+      356,
+      114,
+      72
+     ],
+     "box": [
+      518,
+      358,
+      110,
+      49
+     ]
+    },
+    {
+     "id": "FuelLaps",
+     "label": "LAPS",
+     "font": "Medium",
+     "cell": [
+      634,
+      356,
+      114,
+      72
+     ],
+     "box": [
+      636,
+      358,
+      110,
+      49
+     ]
+    }
+   ],
+   "bars": [
+    {
+     "id": "Battery",
+     "cell": [
+      8,
+      8,
+      36,
+      420
+     ],
+     "direction": "up",
+     "segments": 20,
+     "colors": [
+      [
+       0,
+       "#ff2829"
+      ],
+      [
+       4,
+       "#29c7ce"
+      ]
+     ]
+    },
+    {
+     "id": "Mguk",
+     "cell": [
+      756,
+      8,
+      36,
+      420
+     ],
+     "direction": "up",
+     "segments": 20,
+     "colors": [
+      [
+       0,
+       "#ff2829"
+      ],
+      [
+       10,
+       "#29d35a"
+      ]
+     ]
+    },
+    {
+     "id": "Revs",
+     "cell": [
+      8,
+      438,
+      784,
+      34
+     ],
+     "direction": "right",
+     "segments": 40,
+     "colors": [
+      [
+       0,
+       "#29d35a"
+      ],
+      [
+       24,
+       "#ff2829"
+      ],
+      [
+       34,
+       "#c659ff"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "pedals",
+   "texts": [
+    {
+     "id": "Clutch",
+     "label": "CLUTCH",
+     "font": "Large",
+     "cell": [
+      8,
+      356,
+      172,
+      72
+     ],
+     "box": [
+      10,
+      358,
+      168,
+      49
+     ]
+    },
+    {
+     "id": "Brake",
+     "label": "BRAKE",
+     "font": "Large",
+     "cell": [
+      184,
+      356,
+      172,
+      72
+     ],
+     "box": [
+      186,
+      358,
+      168,
+      49
+     ]
+    },
+    {
+     "id": "Throttle",
+     "label": "THR",
+     "font": "Large",
+     "cell": [
+      360,
+      356,
+      172,
+      72
+     ],
+     "box": [
+      362,
+      358,
+      168,
+      49
+     ]
+    },
+    {
+     "id": "GearSmall",
+     "label": "GEAR",
+     "font": "Large",
+     "cell": [
+      540,
+      8,
+      252,
+      100
+     ],
+     "box": [
+      542,
+      10,
+      248,
+      77
+     ]
+    },
+    {
+     "id": "Speed",
+     "label": "KM/H",
+     "font": "Large",
+     "cell": [
+      540,
+      112,
+      252,
+      100
+     ],
+     "box": [
+      542,
+      114,
+      248,
+      77
+     ]
+    },
+    {
+     "id": "Abs",
+     "label": "ABS",
+     "font": "Large",
+     "cell": [
+      540,
+      216,
+      124,
+      100
+     ],
+     "box": [
+      542,
+      218,
+      120,
+      77
+     ]
+    },
+    {
+     "id": "Tc",
+     "label": "TC",
+     "font": "Large",
+     "cell": [
+      668,
+      216,
+      124,
+      100
+     ],
+     "box": [
+      670,
+      218,
+      120,
+      77
+     ]
+    },
+    {
+     "id": "Angle",
+     "label": "STEER",
+     "font": "Large",
+     "cell": [
+      540,
+      320,
+      252,
+      108
+     ],
+     "box": [
+      542,
+      322,
+      248,
+      85
+     ]
+    }
+   ],
+   "bars": [
+    {
+     "id": "Clutch",
+     "cell": [
+      8,
+      8,
+      172,
+      340
+     ],
+     "direction": "up",
+     "segments": 20,
+     "colors": [
+      [
+       0,
+       "#398eff"
+      ]
+     ]
+    },
+    {
+     "id": "Brake",
+     "cell": [
+      184,
+      8,
+      172,
+      340
+     ],
+     "direction": "up",
+     "segments": 20,
+     "colors": [
+      [
+       0,
+       "#ff2829"
+      ]
+     ]
+    },
+    {
+     "id": "Throttle",
+     "cell": [
+      360,
+      8,
+      172,
+      340
+     ],
+     "direction": "up",
+     "segments": 20,
+     "colors": [
+      [
+       0,
+       "#29d35a"
+      ]
+     ]
+    },
+    {
+     "id": "Steer",
+     "cell": [
+      8,
+      438,
+      784,
+      34
+     ],
+     "direction": "right",
+     "segments": 40,
+     "colors": [
+      [
+       0,
+       "#ffd318"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "force",
+   "texts": [
+    {
+     "id": "TorqueHuge",
+     "label": "NM",
+     "font": "Huge",
+     "cell": [
+      8,
+      8,
+      516,
+      212
+     ],
+     "box": [
+      10,
+      10,
+      512,
+      189
+     ]
+    },
+    {
+     "id": "State",
+     "label": "BASE",
+     "font": "Medium",
+     "cell": [
+      528,
+      8,
+      264,
+      104
+     ],
+     "box": [
+      530,
+      10,
+      260,
+      81
+     ]
+    },
+    {
+     "id": "Fault",
+     "label": "CHECK",
+     "font": "Medium",
+     "cell": [
+      528,
+      116,
+      264,
+      104
+     ],
+     "box": [
+      530,
+      118,
+      260,
+      81
+     ]
+    },
+    {
+     "id": "Gain",
+     "label": "FFB",
+     "font": "Large",
+     "cell": [
+      8,
+      324,
+      193,
+      148
+     ],
+     "box": [
+      10,
+      326,
+      189,
+      125
+     ]
+    },
+    {
+     "id": "Limit",
+     "label": "MAX NM",
+     "font": "Large",
+     "cell": [
+      205,
+      324,
+      193,
+      148
+     ],
+     "box": [
+      207,
+      326,
+      189,
+      125
+     ]
+    },
+    {
+     "id": "Range",
+     "label": "RANGE",
+     "font": "Large",
+     "cell": [
+      402,
+      324,
+      193,
+      148
+     ],
+     "box": [
+      404,
+      326,
+      189,
+      125
+     ]
+    },
+    {
+     "id": "Angle",
+     "label": "STEER",
+     "font": "Large",
+     "cell": [
+      599,
+      324,
+      193,
+      148
+     ],
+     "box": [
+      601,
+      326,
+      189,
+      125
+     ]
+    }
+   ],
+   "bars": [
+    {
+     "id": "Torque",
+     "cell": [
+      8,
+      232,
+      784,
+      80
+     ],
+     "direction": "right",
+     "segments": 40,
+     "colors": [
+      [
+       0,
+       "#ff2829"
+      ],
+      [
+       4,
+       "#ffd318"
+      ],
+      [
+       10,
+       "#29d35a"
+      ],
+      [
+       30,
+       "#ffd318"
+      ],
+      [
+       36,
+       "#ff2829"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

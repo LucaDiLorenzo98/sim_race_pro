@@ -155,6 +155,8 @@ export class RigScene {
     this.resize();
     // Legends drawn before the font arrives would stay in the fallback face.
     document.fonts?.load('800 40px "Saira Variable"').then(() => { this.font++; });
+    // Text on a canvas does not ask for its font by itself.
+    for (const weight of [700, 800]) void document.fonts?.load(`${weight} 40px "Saira Semi Condensed"`);
   }
 
   private tag(o: THREE.Object3D, t: Target) { o.traverse((c) => this.targets.set(c, t)); }
@@ -441,10 +443,9 @@ export class RigScene {
       k.group.rotation.z = k.shown;
       k.group.position.z = -1.2 * k.press;
     });
-    const lit = telemetry ? revLights(telemetry.rpm, telemetry.rpmMax, values['leds.start'], values['leds.blink']) : 0;
+    const lit = revLights(telemetry, values['leds.start'], values['leds.blink'], now);
     this.leds.forEach((m, i) => {
-      const on = lit < 0 ? Math.floor(now / 70) % 2 === 0 : i < lit;
-      m.emissive.set(on ? (lit < 0 ? '#ff2b2b' : ledColor(i)) : '#000');
+      m.emissive.set(lit[i] ? ledColor(i) : '#000');
       m.emissiveIntensity = 0.4 + 2 * values['leds.brightness'];
     });
 

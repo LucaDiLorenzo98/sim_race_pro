@@ -75,7 +75,7 @@ export class SimulatedBoard implements Transport {
   private answer(cmd: number, p: Uint8Array): [number, Uint8Array?] {
     switch (cmd) {
       case Cmd.Hello:
-        return [Status.Ok, encodeHello({ major: 1, minor: 1, firmware: '2.0.0', board: 0, paramCount: ROWS.length, name: 'Scheda simulata' })];
+        return [Status.Ok, encodeHello({ major: 1, minor: 2, firmware: '2.0.0', board: 0, paramCount: ROWS.length, name: 'Scheda simulata' })];
       case Cmd.ParamGet: {
         if (p.length !== 3 || p[2] < 1 || p[2] > VALUES_PER_FRAME) return [Status.BadLength];
         const from = p[0] | (p[1] << 8);

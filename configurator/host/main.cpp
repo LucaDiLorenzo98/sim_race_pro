@@ -98,7 +98,7 @@ bool parseGames(const std::string& s, GameFrames& out) {
 BoardFrame telemetryFrame(const Telemetry& t) {
   BoardFrame f{};
   f[0] = CMD_TELEMETRY;
-  f[3] = 50;
+  f[3] = 54;
   const auto put16 = [&](int at, float v, float lo, float hi) {
     const int x = static_cast<int>(std::lround(std::isfinite(v) ? std::clamp(v, lo, hi) : 0.0f));
     f[4 + at] = static_cast<uint8_t>(x);
@@ -108,11 +108,31 @@ BoardFrame telemetryFrame(const Telemetry& t) {
   put16(0, static_cast<float>(t.rpm), 0, 65535);
   put16(2, static_cast<float>(t.rpmMax), 0, 65535);
   f[4 + 4] = static_cast<uint8_t>(static_cast<int8_t>(std::clamp(t.gear, -1, 99)));
-  f[4 + 5] = static_cast<uint8_t>((t.abs ? 1 : 0) | (t.tc ? 2 : 0) | (t.paused ? 8 : 0));
+  f[4 + 5] = static_cast<uint8_t>((t.abs ? 1 : 0) | (t.tc ? 2 : 0) | (t.limiter ? 4 : 0) | (t.paused ? 8 : 0) | (t.drs ? 16 : 0) |
+                                  (t.ers ? 64 : 0) | (t.boost ? 128 : 0));
   put16(6, t.speed * 10, 0, 65535);
   f[4 + 8] = byte(t.throttle);
   f[4 + 9] = byte(t.brake);
   put16(10, t.latG * 100, -32768, 32767);
+  const auto put32 = [&](int at, int v) { for (int n = 0; n < 4; n++) f[4 + at + n] = static_cast<uint8_t>(static_cast<uint32_t>(v) >> (8 * n)); };
+  const auto small = [](int v) { return static_cast<uint8_t>(std::clamp(v, 0, 255)); };
+  const auto real = [](float v) { return std::isfinite(v) ? v : 0.0f; };
+  f[4 + 16] = small(t.position);
+  put16(18, static_cast<float>(t.lap), 0, 65535);
+  put16(20, static_cast<float>(t.laps), 0, 65535);
+  put32(22, std::max(0, t.lapMs));
+  put32(26, std::max(0, t.lastMs));
+  put32(30, std::max(0, t.bestMs));
+  put32(34, t.deltaMs);
+  put16(38, t.fuel * 10, 0, 65535);
+  put16(40, t.fuelLaps * 10, 0, 65535);
+  f[4 + 42] = small(t.tcLevel);
+  f[4 + 43] = small(t.absLevel);
+  put16(44, t.brakeBias * 10, 0, 1000);
+  for (int n = 0; n < 4; n++) f[4 + 46 + n] = small(t.tyres[n]);
+  f[4 + 50] = static_cast<uint8_t>(std::lround(std::clamp(real(t.battery), 0.0f, 1.0f) * 100));
+  f[4 + 51] = static_cast<uint8_t>(static_cast<int8_t>(std::lround(std::clamp(real(t.mguk), -1.0f, 1.0f) * 100)));
+  f[4 + 52] = small(t.compound);
   if (!t.paused) {
     // Pedal motors: the aid working on that pedal, else the road above a
     // threshold. The wheel gets its texture from the game's own force feedback.

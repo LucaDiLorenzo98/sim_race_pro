@@ -16,6 +16,22 @@ struct Telemetry {
   float latG = 0;
   bool abs = false, tc = false;
   float surface = 0;       // 0..1, how rough the road is under the wheels
+  // For the display; 0 or false = the game does not tell.
+  bool limiter = false;    // pit limiter
+  bool drs = false;        // wing open
+  bool ers = false;        // battery and mguk are real
+  bool boost = false;      // overtake mode in use
+  float battery = 0;       // 0..1
+  float mguk = 0;          // -1 = harvesting at full power, 1 = pushing
+  int compound = 0;        // 1 soft, 2 medium, 3 hard, 4 intermediate, 5 wet
+  int position = 0, lap = 0, laps = 0;
+  int lapMs = 0, lastMs = 0, bestMs = 0;
+  int deltaMs = 0;         // against the best lap, negative = faster
+  float fuel = 0;          // litres or kg, as the game counts it
+  float fuelLaps = 0;
+  int tcLevel = 0, absLevel = 0;
+  float brakeBias = 0;     // % at the front
+  int tyres[4] = {};       // °C: front left, front right, rear left, rear right
 };
 
 // Reads one game. Opened when its process starts, destroyed when it ends.

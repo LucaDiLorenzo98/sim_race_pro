@@ -52,6 +52,10 @@ python tools/build-model.py tools/model-v2.json <folder with the STEP files>
 The present model is the v2 made from the original STEP files: 11 buttons, 4 knobs, 14 rev lights, the 5"
 screen, a load cell on the brake. It is not final. `tools/model-v1.json` still converts the v1 CAD.
 
+The 5" display is drawn from copies of `firmware-v2/display` (`layout.json` and the first eight pictures) kept in
+`src/assets/display`; the values follow `describe()` of `firmware-v2/core/dash.cpp`. When the firmware's pages
+change, copy the files again.
+
 The graphics of buttons, dials and name plates are not in the CAD: `src/art.ts` draws them for the preview, the
 panels and the sheet to print (the sheet's text uses the Saira typeface if installed, else Arial). In the
 manifest's `geometry`, `"dials": [{ "outer": 13, "plate": [x, y, z], "z": 14.5 }, ...]` says how large each
@@ -72,6 +76,10 @@ involved: the board is a game controller with native force feedback. Differences
 - Forza and BeamNG: 3.2.0 opened the ports but never switched the readers on. Forza also read the
   speed and pedals at the wrong offsets.
 - iRacing: variable names were looked up three bytes too early, so none was found.
+
+Laps, tyres, fuel and aids for the display come from F1 22 and later (2026 season pack included) and from
+Assetto Corsa and ACC; F1 also gives battery, MGU-K and wing. The gap is against the best lap driven since the
+session began. Other games leave a dash there.
 
 Only packets built from the published layouts were tried, not the games themselves. For rFactor 2 the
 first car in the list is taken as the player's.

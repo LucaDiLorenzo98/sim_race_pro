@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@fontsource-variable/saira": "^6.0.1",
+    "@fontsource/saira-semi-condensed": "^6.0.1",
     "preact": "^11.3.0",
     "three": "^0.188.0"
   },

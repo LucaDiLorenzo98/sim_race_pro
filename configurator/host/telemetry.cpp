@@ -122,7 +122,40 @@ float fastest(float a, float b, float c, float d) {
 
 // ── Games ────────────────────────────────────────────────────────────────
 
-// F1 2018 and later, UDP 20777. The header grew in 2019, 2020 and 2023.
+// Compares the lap being driven with the best one, metre by metre.
+class LapDelta {
+ public:
+  void reset() { best_.clear(); now_.clear(); bestMs_ = 0; whole_ = false; }
+  // `metres` from the line, negative before the first crossing. Returns ms, 0 = not known.
+  int update(float metres, int lapMs, bool valid) {
+    if (!(metres >= 0) || metres > 30000) return 0;
+    const auto step = static_cast<size_t>(metres / STEP);
+    if (step + 20 < now_.size() || (step < now_.size() && lapMs < now_.back())) {  // over the line, or back to the pits
+      now_.clear();
+      whole_ = step < 5;
+    } else if (now_.empty()) {
+      whole_ = step < 5;
+    }
+    valid_ = valid;
+    while (now_.size() <= step) now_.push_back(lapMs);
+    return step < best_.size() ? lapMs - best_[step] : 0;
+  }
+  // Call before update() when the game reports a finished lap.
+  void finished(int ms) {
+    if (whole_ && valid_ && ms > 0 && (!bestMs_ || ms < bestMs_)) { best_ = now_; bestMs_ = ms; }
+    now_.clear();
+    whole_ = true;
+  }
+
+ private:
+  static constexpr float STEP = 10;
+  std::vector<int> best_, now_;
+  int bestMs_ = 0;
+  bool whole_ = false, valid_ = false;
+};
+
+// F1 2018 and later, UDP 20777. The header grew in 2019, 2020 and 2023. What
+// only the display shows (laps, tyres, energy) is read from 2022 on.
 class F1 : public UdpReader {
  public:
   F1() : UdpReader(20777) {}
@@ -134,10 +167,15 @@ class F1 : public UdpReader {
     const int header = year >= 2023 ? 29 : year >= 2020 ? 24 : year == 2019 ? 23 : 21;
     const int id = at<uint8_t>(year >= 2023 ? 6 : year >= 2019 ? 5 : 3);
     const int player = at<uint8_t>(year >= 2023 ? 27 : year >= 2019 ? 22 : 20);
-    if (id != 6) return false;  // car telemetry
-    const int car = year >= 2021 ? 60 : year == 2020 ? 58 : year == 2019 ? 66 : 53;
+    if (id != 6) {
+      if (year >= 2022) details(id, year, header, player);
+      return false;
+    }
+    const int car = year >= 2026 ? 59 : year >= 2021 ? 60 : year == 2020 ? 58 : year == 2019 ? 66 : 53;
     const int p = header + player * car;
     if (p + 22 > size_) return false;
+    const int maxRpm = more_.rpmMax;
+    t = more_;
     t.speed = at<uint16_t>(p);
     if (year == 2018) {  // percentages in single bytes
       t.throttle = at<uint8_t>(p + 2) / 100.0f;
@@ -150,9 +188,84 @@ class F1 : public UdpReader {
       t.gear = at<int8_t>(p + 15);
       t.rpm = at<uint16_t>(p + 16);
     }
-    t.rpmMax = 15000;
+    if (year >= 2022) {
+      t.drs = at<uint8_t>(p + 18) != 0 || straight_;
+      for (int n = 0; n < 4; n++) t.tyres[n] = at<uint8_t>(p + 34 + (n + 2) % 4);  // the game starts from the rear
+    }
+    t.rpmMax = maxRpm > 0 ? maxRpm : 15000;
     return true;
   }
+
+  // The other packets come at their own pace: they are kept for the next car telemetry.
+  void details(int id, int year, int header, int player) {
+    const uint64_t session = at<uint64_t>(year >= 2023 ? 7 : 6);
+    if (session != session_) {
+      session_ = session;
+      more_ = {};
+      delta_.reset();
+      straight_ = overtake_ = false;
+      harvested_ = -1;
+    }
+    const int cars = year >= 2026 ? 24 : 22;
+    const auto start = [&](int size) { const int p = header + player * size; return p + size <= size_ ? p : 0; };
+    if (id == 1) {
+      const int laps = at<uint8_t>(header + 3);
+      more_.laps = laps > 1 ? laps : 0;
+    } else if (id == 2) {
+      const int size = year >= 2024 ? 57 : year == 2023 ? 50 : 43, p = start(size);
+      if (!p) return;
+      const int distance = year >= 2024 ? 20 : year == 2023 ? 18 : 12, last = at<int32_t>(p), lap = at<uint8_t>(p + distance + 13);
+      if (more_.lap && lap == more_.lap + 1) delta_.finished(last);
+      more_.lastMs = last;
+      more_.lapMs = at<int32_t>(p + 4);
+      more_.position = at<uint8_t>(p + distance + 12);
+      more_.lap = lap;
+      more_.deltaMs = delta_.update(at<float>(p + distance), more_.lapMs, at<uint8_t>(p + distance + 17) == 0);
+    } else if (id == 7) {
+      const int size = year >= 2026 ? 59 : year >= 2023 ? 55 : 47, p = start(size);
+      if (!p || size_ < header + cars * size) return;
+      more_.tcLevel = at<uint8_t>(p);
+      more_.absLevel = at<uint8_t>(p + 1);
+      more_.brakeBias = at<uint8_t>(p + 3);
+      more_.limiter = at<uint8_t>(p + 4) != 0;
+      more_.fuel = at<float>(p + 5);
+      more_.fuelLaps = at<float>(p + 13);
+      more_.rpmMax = at<uint16_t>(p + 17);
+      const int tyre = at<uint8_t>(p + 26);
+      more_.compound = tyre == 16 || tyre == 19 || tyre == 20 ? 1 : tyre == 17 || tyre == 21 ? 2 : tyre == 18 || tyre == 22 ? 3
+                     : tyre == 7 ? 4 : tyre == 8 || tyre == 15 ? 5 : 0;
+      const int energy = year >= 2023 ? 37 : 29;
+      const float store = at<float>(p + energy), power = year >= 2023 ? at<float>(p + 33) : 0;
+      deploy_ = at<uint8_t>(p + energy + 4) == 3;
+      more_.boost = deploy_ || overtake_;
+      more_.ers = store > 0 || power > 0;
+      more_.battery = store / 4e6f;
+      // The game gives the power out; the power in comes from the energy counted so far.
+      const float seconds = at<float>(year >= 2023 ? 15 : 14), harvested = at<float>(p + energy + 5), full = regulations2026_ ? 350e3f : 120e3f;
+      const float dt = seconds - harvestedAt_;
+      if (power > 0) more_.mguk = power / full;
+      else if (harvested_ >= 0 && dt > 0.01f && dt < 1) more_.mguk = -std::max(0.0f, harvested - harvested_) / dt / full;
+      else if (dt >= 1 || dt < 0) more_.mguk = 0;
+      harvested_ = harvested;
+      harvestedAt_ = seconds;
+    } else if (id == 11) {  // lap history of one car at a time
+      const int lap = at<uint8_t>(header + 3), size = year >= 2023 ? 14 : 11;
+      if (at<uint8_t>(header) == player && lap >= 1 && lap <= 100) more_.bestMs = at<int32_t>(header + 7 + (lap - 1) * size);
+    } else if (id == 16 && year >= 2026) {
+      const int p = start(10);
+      if (!p) return;
+      straight_ = at<uint8_t>(p) == 1;
+      overtake_ = at<uint8_t>(p + 5) != 0;
+      regulations2026_ = at<uint8_t>(p + 8) != 0;
+      more_.boost = deploy_ || overtake_;
+    }
+  }
+
+  Telemetry more_;
+  LapDelta delta_;
+  uint64_t session_ = 0;
+  bool straight_ = false, overtake_ = false, deploy_ = false, regulations2026_ = false;
+  float harvested_ = -1, harvestedAt_ = 0;
 };
 
 // Forza Motorsport 7 / 2023 and Horizon 4 / 5 / 6, UDP 5300, "Dash" format.
@@ -286,6 +399,7 @@ class RaceRoom : public Reader {
 // Assetto Corsa and Assetto Corsa Competizione share names and layout.
 class Assetto : public Reader {
  public:
+  explicit Assetto(bool competizione) : competizione_(competizione) {}
   bool read(Telemetry& t) override {
     auto* ph = reinterpret_cast<const SPageFilePhysics*>(physics_.get());
     auto* gr = reinterpret_cast<const SPageFileGraphic*>(graphics_.get());
@@ -304,15 +418,38 @@ class Assetto : public Reader {
     t.tc = ph->tcinAction != 0;
     float slip = 0;
     for (float s : ph->wheelSlip) slip = std::max(slip, std::fabs(s));
+    const auto time = [](int ms) { return ms > 0 && ms < 6000000 ? ms : 0; };  // huge = no lap yet
+    t.lapMs = time(gr->iCurrentTime);
+    t.lastMs = time(gr->iLastTime);
+    t.bestMs = time(gr->iBestTime);
+    t.position = gr->position;
+    t.lap = gr->completedLaps + 1;
+    t.laps = std::clamp(gr->numberOfLaps, 0, 999);
+    t.fuel = ph->fuel;
+    t.limiter = ph->pitLimiterOn != 0;
+    t.drs = ph->drs > 0;
+    for (int n = 0; n < 4; n++) t.tyres[n] = static_cast<int>(std::lround(std::clamp(ph->tyreCoreTemperature[n], 0.0f, 255.0f)));
+    if (competizione_) {
+      // From here on the first Assetto Corsa has another layout. The brake bias
+      // is left out: ACC gives it with an offset that changes with the car.
+      t.tcLevel = std::clamp(gr->TC, 0, 99);
+      t.absLevel = std::clamp(gr->ABS, 0, 99);
+      float perLap;  // declared as an int in ACC.h, written as a float by the game
+      std::memcpy(&perLap, &gr->fuelXLap, sizeof perLap);
+      t.fuelLaps = perLap > 0.01f && perLap < 100 ? ph->fuel / perLap : 0;
+    } else {
+      t.brakeBias = ph->brakeBias > 0 && ph->brakeBias < 1 ? ph->brakeBias * 100 : 0;
+    }
     t.surface = clamp01(std::max(suspension_.update(ph->packetId, ph->suspensionTravel) / 2, slip / 8));
     return true;
   }
 
  private:
   Shared physics_{{L"Local\\acpmf_physics"}, sizeof(SPageFilePhysics)};
-  Shared graphics_{{L"Local\\acpmf_graphics"}, sizeof(int) * 2};
+  Shared graphics_{{L"Local\\acpmf_graphics"}, sizeof(SPageFileGraphic)};
   Shared static_{{L"Local\\acpmf_static"}, sizeof(SPageFileStatic)};
   SuspensionSpeed suspension_;
+  bool competizione_;
 };
 
 class IRacing : public Reader {
@@ -450,9 +587,9 @@ const std::vector<Game>& games() {
               L"F1_2020_dx12.exe", L"F1_2019.exe", L"F1_2019_dx12.exe", L"F1_2018.exe", L"F1_2018_dx12.exe"}, make<F1>},
       {"AMS2", {L"pcars2.exe", L"pcars3.exe", L"ams2avx.exe", L"ams2.exe"}, make<Ams2>},
       {"RaceRoom", {L"RRRE.exe", L"RRRE64.exe"}, make<RaceRoom>},
-      {"ACC", {L"AC2-Win64-Shipping.exe"}, make<Assetto>},
+      {"ACC", {L"AC2-Win64-Shipping.exe"}, [] { return std::unique_ptr<Reader>(new Assetto(true)); }},
       {"Forza", {L"ForzaMotorsport.exe", L"ForzaHorizon6.exe", L"ForzaHorizon5.exe", L"ForzaHorizon4.exe"}, make<Forza>},
-      {"Assetto Corsa", {L"acs.exe"}, make<Assetto>},
+      {"Assetto Corsa", {L"acs.exe"}, [] { return std::unique_ptr<Reader>(new Assetto(false)); }},
       {"iRacing", {L"iRacingSim64DX11.exe", L"iRacingSim64.exe"}, make<IRacing>},
       {"DiRT Rally", {L"dirtrally2.exe", L"dirtrally.exe", L"dirt4.exe", L"dirt3game.exe", L"dirt3.exe", L"dirt2.exe",
                       L"dirt2_game.exe", L"drt.exe", L"dirt5.exe"}, make<Codemasters>},
@@ -515,6 +652,7 @@ void GameWatch::poll() {
   }
   if (!reader_) return;
   Telemetry next = now_;
+  next.paused = false;
   if (reader_->read(next)) {
     next.game = game();
     next.throttle = clamp01(next.throttle);
@@ -536,12 +674,19 @@ void GameWatch::poll() {
 
 std::string GameWatch::json(const Telemetry* t) {
   if (!t) return "null";
-  char s[320];
+  char s[800];
   const auto finite = [](float x) { return std::isfinite(x) ? x : 0.0f; };
+  const auto yes = [](bool b) { return b ? "true" : "false"; };
   std::snprintf(s, sizeof s,
                 "{\"game\":\"%s\",\"paused\":%s,\"rpm\":%d,\"rpmMax\":%d,\"gear\":%d,\"speed\":%.1f,\"throttle\":%.3f,"
-                "\"brake\":%.3f,\"latG\":%.2f,\"abs\":%s,\"tc\":%s}",
-                t->game, t->paused ? "true" : "false", t->rpm, t->rpmMax, t->gear, finite(t->speed), finite(t->throttle),
-                finite(t->brake), finite(t->latG), t->abs ? "true" : "false", t->tc ? "true" : "false");
+                "\"brake\":%.3f,\"latG\":%.2f,\"abs\":%s,\"tc\":%s,\"limiter\":%s,\"drs\":%s,\"ers\":%s,\"boost\":%s,"
+                "\"battery\":%.3f,\"mguk\":%.3f,\"compound\":%d,\"position\":%d,\"lap\":%d,\"laps\":%d,\"lapMs\":%d,"
+                "\"lastMs\":%d,\"bestMs\":%d,\"deltaMs\":%d,\"fuel\":%.2f,\"fuelLaps\":%.2f,\"tcLevel\":%d,\"absLevel\":%d,"
+                "\"brakeBias\":%.1f,\"tyres\":[%d,%d,%d,%d]}",
+                t->game, yes(t->paused), t->rpm, t->rpmMax, t->gear, finite(t->speed), finite(t->throttle), finite(t->brake),
+                finite(t->latG), yes(t->abs), yes(t->tc), yes(t->limiter), yes(t->drs), yes(t->ers), yes(t->boost),
+                std::clamp(finite(t->battery), 0.0f, 1.0f), std::clamp(finite(t->mguk), -1.0f, 1.0f), t->compound, t->position,
+                t->lap, t->laps, t->lapMs, t->lastMs, t->bestMs, t->deltaMs, finite(t->fuel), finite(t->fuelLaps), t->tcLevel,
+                t->absLevel, finite(t->brakeBias), t->tyres[0], t->tyres[1], t->tyres[2], t->tyres[3]);
   return s;
 }
