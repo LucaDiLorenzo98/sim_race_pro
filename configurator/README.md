@@ -1,0 +1,77 @@
+# SIM Race PRO 2 configurator
+
+The program that sets up the v2 wheel and pedals: force and sensitivity, pedal curves, what every
+button and knob does, the display, one profile per game, all shown on a live 3D model of the rig.
+The interface is in Italian.
+
+It runs without any hardware: with no wheel connected it uses a simulated board that speaks the same
+USB protocol, so every page works.
+
+## Parts
+
+| Folder | What it is |
+|---|---|
+| `src/` | the interface (TypeScript, Preact, three.js), built into one `dist/index.html` |
+| `src/device/` | everything that knows about the board: protocol, client, simulated board |
+| `src/scene/` | the 3D model, moved by the live data |
+| `host/` | `SimRacePro2.exe` for Windows (C++20): serves the interface, owns the USB device, reads the games |
+| `tools/` | the converters for the CAD model and the firmware's parameter list |
+
+The board is the truth for hardware settings (motor, sensor limits, torque limit). The PC is the truth
+for profiles, which it sends to the board when it connects or when a game starts, and for the looks.
+Files are in `%APPDATA%\SimRacePro2`.
+
+## Build
+
+```
+npm install
+npm run build                 # dist/index.html, works by itself in a browser
+host\build.cmd                # Windows, Visual Studio 2022
+host/build.sh                 # Linux, mingw-w64
+```
+
+Both host scripts write `host/build/SimRacePro2.exe`, a single file with the interface inside.
+`npm run dev` talks to a host started with `SimRacePro2.exe --no-browser`, if there is one.
+
+## Tests
+
+`npm test` covers the protocol, the simulated board, profiles, undo and the printable pedal faces.
+`node host/test.mjs` runs the built program and checks access, settings and game packets
+(`node host/test.mjs wine` on Linux).
+
+## Change the 3D model
+
+`tools/model-v1.json` says which solids of the CAD are the wheel, each button, each pedal arm and so on.
+For a new CAD, write a new manifest and convert; no code changes:
+
+```
+pip install cadquery-ocp==7.9.3.1.1
+python tools/build-model.py tools/model-v1.json <folder with the STEP files>
+```
+
+The present model is the v1 CAD. It has 11 of the 12 buttons, no knobs and the small v1 display, which
+shows the 5" screen's contents.
+
+## Change the settings list
+
+`src/device/params.ts` is generated from the firmware: `node tools/gen-params.mjs <params.def>`.
+
+## Games
+
+The same 13 as SimRacePro 3.2.0, detected the same way, in `host/telemetry.cpp`. No virtual gamepad is
+involved: the board is a game controller with native force feedback. Differences from 3.2.0:
+
+- F1 23 and later: the longer packet header is read at the right offsets.
+- Forza and BeamNG: 3.2.0 opened the ports but never switched the readers on. Forza also read the
+  speed and pedals at the wrong offsets.
+- iRacing: variable names were looked up three bytes too early, so none was found.
+
+Only packets built from the published layouts were tried, not the games themselves. For rFactor 2 the
+first car in the list is taken as the player's.
+
+## Safety
+
+- The torque limit stops at 3 N·m until it is unlocked on purpose.
+- Enabling the motor, calibrating and running it without the wheel ask first; undo never does them.
+- Saving to the board is refused while a game is running, because the board cuts the motor to save.
+- The host listens on `127.0.0.1` only and refuses requests from other web pages.

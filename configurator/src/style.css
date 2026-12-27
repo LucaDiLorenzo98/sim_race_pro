@@ -1,0 +1,150 @@
+/* Asphalt, white paint and kerb red: the colours of the wheel itself. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fff, #121315); --ink: light-dark(#141517, #f2f1ed); --soft: light-dark(#5b5e63, #a5a8ad);
+  --stage: light-dark(#c9cac7, #2a2c2f); --stage-far: light-dark(#e6e6e2, #17181a); --line: light-dark(#d5d6d3, #34373b); --well: light-dark(#f0f0ed, #1e2023);
+  --accent: light-dark(#c4161c, #ff4a45); --on-accent: light-dark(#fff, #150303); --good: light-dark(#17803a, #43cf6d);
+}
+:root[data-theme=light] { color-scheme: light }
+:root[data-theme=dark] { color-scheme: dark }
+* { box-sizing: border-box; min-width: 0 }
+html, body, #app { height: 100% }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 "Saira Variable", "Segoe UI", sans-serif; overflow: hidden }
+#app { display: flex; flex-direction: column }
+.loading { margin: auto }
+button, input, select, textarea { font: inherit; color: inherit }
+button, select, input[type=text] { min-height: 36px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg) }
+button { padding: 4px 12px; cursor: pointer; font-weight: 550 }
+button:hover { border-color: var(--soft) }
+button:disabled { opacity: .45; cursor: default; border-color: var(--line) }
+button[aria-pressed=true] { background: var(--ink); color: var(--bg); border-color: var(--ink) }
+.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent) }
+.danger { background: var(--accent); border-color: var(--accent); color: var(--on-accent) }
+select, input[type=text] { padding: 4px 10px; width: 100% }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 }
+.row.end { justify-content: flex-end; margin-bottom: 0 }
+
+header { display: flex; align-items: center; gap: 8px 16px; padding: 8px 16px; background: #141517; color: #f2f1ed; --bg: #232528; --line: #3d4045; --ink: #f2f1ed; --soft: #a5a8ad }
+h1 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap }
+.link { margin: 0; color: #c9cac7; white-space: nowrap }
+.link::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; border: 2px solid #c9cac7 }
+.link.usb::before { background: #43cf6d; border-color: #43cf6d }
+header select { width: 210px; color-scheme: dark }
+.tools { display: flex; gap: 8px; margin-left: auto }
+.stop.on { background: #ffc21a; color: #141517; border-color: #ffc21a }
+header .main { background: #d8232a; border-color: #d8232a; color: #fff }
+
+main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 440px; min-height: 0 }
+.stage { position: relative; overflow: hidden; background: radial-gradient(ellipse at 50% 42%, var(--stage-far), var(--stage) 75%) }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none }
+.broken { position: absolute; inset: auto 24px 50%; text-align: center }
+.views { position: absolute; top: 12px; left: 12px; display: flex; flex-wrap: wrap; gap: 6px }
+.gauges { position: absolute; left: 12px; bottom: 12px; padding: 8px 14px; border-radius: 8px; background: var(--bg); display: flex; align-items: flex-end; gap: 18px; pointer-events: none; font-weight: 600; font-variant-numeric: tabular-nums }
+.gauges output { white-space: pre; line-height: 1.1; min-width: 6.4em; order: 1 }
+.gauges .big { font-size: 34px; font-weight: 800; min-width: 2.6em; order: 0 }
+.gauges output:empty { display: none }
+.bars { display: flex; gap: 10px; font-size: 13px; font-weight: 500 }
+.bars span { display: grid; justify-items: center; gap: 3px }
+.bars b { width: 20px; height: 56px; background: color-mix(in srgb, var(--ink) 16%, transparent); overflow: hidden }
+.bars i { display: block; height: 100%; background: var(--ink); transform: scaleY(0); transform-origin: bottom }
+.bars .throttle i { background: var(--good) } .bars .brake i { background: var(--accent) }
+.drive { position: absolute; right: 12px; top: 12px; width: 230px; padding: 8px 12px; border-radius: 8px; background: var(--bg) }
+.drive label { display: flex; align-items: center; gap: 10px; font-weight: 550 }
+.drive .slide { display: block; font-weight: 500; font-size: 13px; margin-top: 6px }
+.drive .slide input { display: block; width: 100% }
+.knobs > span { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px }
+.knobs button { padding: 0 10px } .knobs button:first-of-type { margin-left: auto }
+
+@media (min-width: 981px) { .stage:has(.drive.open) canvas { width: calc(100% - 242px); mask-image: linear-gradient(90deg, #000 calc(100% - 70px), #0000) } }
+
+.panel { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line) }
+nav { display: grid; grid-template-columns: repeat(6, auto); border-bottom: 1px solid var(--line) }
+nav button { border: 0; border-radius: 0; background: none; min-height: 46px; padding: 0 4px; border-bottom: 3px solid transparent }
+nav button[aria-current] { border-bottom-color: var(--accent); font-weight: 750 }
+nav button:focus-visible { outline-offset: -3px }
+.page { overflow-y: auto; padding: 18px 20px 40px; flex: 1 }
+section { padding-bottom: 14px; margin-bottom: 18px; border-bottom: 1px solid var(--line) }
+section:last-of-type { border: 0; margin: 0 }
+h2 { margin: 0 0 6px; font-size: 18px; font-weight: 700; line-height: 1.2 }
+.note, .hint { margin: 0 0 10px; color: var(--soft); text-wrap: pretty }
+.hint { font-size: 13px; margin: 2px 0 0; grid-column: 1/-1 }
+
+.field { display: grid; grid-template-columns: 1fr auto auto; align-items: center; column-gap: 8px; padding: 6px 0 }
+.field label { font-weight: 550 }
+.field.off { opacity: .5 }
+.field .value { grid-column: 3; display: flex; align-items: center; gap: 5px }
+.value input { width: 68px; min-height: 30px; padding: 2px 8px; text-align: right; font-variant-numeric: tabular-nums }
+.value i { font-style: normal; color: var(--soft); font-size: 13px; white-space: nowrap }
+.reset { grid-column: 2; grid-row: 1; border: 0; min-height: 30px; padding: 0 6px; background: none; color: var(--soft) }
+.field input[type=range] { grid-column: 1/-1; width: 100% }
+.field.select { grid-template-columns: 1fr; row-gap: 4px }
+.field.toggle { grid-template-columns: auto 1fr }
+.toggle .hint { grid-column: 2 }
+input[type=range] { appearance: none; height: 26px; margin: 0; background: none; cursor: pointer }
+input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--ink) var(--k, 0%), var(--line) var(--k, 0%)) }
+input[type=range]::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%; background: var(--accent); border: 3px solid var(--bg); box-shadow: 0 0 0 1px var(--soft) }
+input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--ink) var(--k, 0%), var(--line) var(--k, 0%)) }
+input[type=range]::-moz-range-thumb { width: 15px; height: 15px; border-radius: 50%; background: var(--accent); border: 3px solid var(--bg); box-shadow: 0 0 0 1px var(--soft) }
+input[role=switch] { appearance: none; flex: none; width: 40px; height: 24px; margin: 0; border-radius: 12px; background: var(--line); cursor: pointer; padding: 3px; box-shadow: inset 0 0 0 1px var(--soft) }
+input[role=switch]::before { content: ""; display: block; width: 18px; height: 18px; border-radius: 50%; background: var(--ink) }
+input[role=switch]:checked { background: var(--accent) }
+input[role=switch]:checked::before { transform: translateX(16px); background: var(--on-accent) }
+
+.choice { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px }
+.choice button { flex: 1 1 auto }
+.color { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0 }
+.color span { flex: 1 0 88px; font-weight: 550 }
+.color button { width: 25px; min-height: 25px; padding: 0; border-radius: 50%; border: 1px solid var(--soft) }
+.color button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent) }
+.color input { width: 34px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer }
+
+.inputs { display: grid; gap: 6px; margin-bottom: 10px }
+.four { grid-template-columns: repeat(4, 1fr) } .two { grid-template-columns: 1fr 1fr } .three { grid-template-columns: repeat(3, 1fr) }
+.input { display: grid; gap: 1px; padding: 6px 8px; text-align: left; line-height: 1.25; align-content: start }
+.input b { font-weight: 650; font-size: 14px }
+.input .cap::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; background: var(--cap); box-shadow: 0 0 0 1px var(--soft) }
+.input span { font-size: 13px; color: var(--soft) }
+.input[aria-pressed=true] span { color: inherit }
+.input.held { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent) }
+.icons { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 6px 0 }
+.icons button { padding: 4px; font-size: 13px } .icons svg { display: block; width: 22px; height: 22px; margin: auto; fill: currentColor }
+
+.curve { display: block; width: 100%; background: var(--well); border-radius: 8px; margin-bottom: 10px; touch-action: none }
+.curve text { font-size: 10.500px; fill: var(--soft) }
+.curve .grid { stroke: var(--line); fill: none } .curve .line { stroke: var(--ink); stroke-width: 2.500; fill: none; stroke-linejoin: round }
+.curve .dead { fill: var(--soft); opacity: .16 } .curve .knob { fill: var(--bg); stroke: var(--ink); stroke-width: 2.500; cursor: ns-resize } .curve .live { fill: var(--accent); pointer-events: none }
+.trace canvas { display: block; width: 100%; height: 92px; background: var(--well); border-radius: 8px }
+.trace p, .reading { margin: 6px 0; display: flex; justify-content: space-between } .trace output, .reading output { font-weight: 700; font-variant-numeric: tabular-nums }
+.dash { display: block; width: 100%; border-radius: 8px; margin-bottom: 12px }
+
+.profiles { list-style: none; margin: 10px 0; padding: 0 }
+.profiles li { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px; margin-bottom: 8px; border-radius: 8px; background: var(--well) }
+.profiles li.on { box-shadow: inset 0 0 0 2px var(--ink) }
+.profiles .row { grid-column: 1/-1; margin: 0 }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 10px; margin: 0 0 12px } .facts dt { color: var(--soft); font-size: 13px } .facts dd { margin: 0; font-weight: 650 }
+.alert { padding: 10px 14px; border: 2px solid var(--accent); border-radius: 8px } .alert ul { margin: 0 0 8px; padding-left: 18px }
+
+dialog { max-width: 460px; padding: 22px; border: 0; border-radius: 12px; background: var(--bg); color: var(--ink) }
+dialog::backdrop { background: #0009 }
+textarea { width: 100%; background: var(--well); border: 1px solid var(--line); border-radius: 6px }
+.notice { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: calc(100% - 32px) }
+.notice p { margin: 0; padding: 10px 18px; border-radius: 8px; background: #141517; color: #fff; box-shadow: 0 4px 18px #0006 }
+.notice .bad { background: #a30f15 }
+
+@media (max-width: 980px) {
+  header { flex-wrap: wrap }
+  .tools { margin-left: 0; flex-wrap: wrap }
+  header select { flex: 1; width: auto }
+  main { grid-template-columns: minmax(0, 1fr); grid-template-rows: 44% minmax(0, 1fr) }
+  .panel { border-left: 0; border-top: 1px solid var(--line) }
+}
+@media (max-width: 560px) {
+  .link { display: none }
+  nav { overflow-x: auto } nav button { padding: 0 9px }
+  .page { padding-inline: 16px }
+  header { padding: 8px 12px; gap: 8px } .tools { flex-wrap: nowrap; width: 100% } .tools button { padding: 4px 9px } .tools .main { margin-left: auto }
+  .drive { top: 56px; width: 164px; padding: 6px 10px; max-height: calc(100% - 68px); overflow-y: auto }
+  .gauges { gap: 10px } .gauges .big { font-size: 26px } .bars { display: none }
+  .three { grid-template-columns: repeat(3, 1fr) } .four { grid-template-columns: repeat(3, 1fr) }
+}
