@@ -37,4 +37,7 @@ github_release/
 # The app writes its config to %APPDATA%\SimRacePro, but the debug log lands
 # next to the executable when started with -debug.
 simracepro_debug.log
+# ── Firmware v2 (CMake) ───────────────────────────────────────────────────────
+firmware-v2/build*/
+
 .claude/settings.local.json

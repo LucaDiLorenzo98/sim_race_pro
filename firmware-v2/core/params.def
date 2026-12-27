@@ -1,0 +1,136 @@
+// Parameter table: the single source of truth for every setting on the board.
+// Included several times with different definitions of PF / PI / PC.
+//
+//   PF(id, name, min, max, default)  float setting
+//   PI(id, name, min, max, default)  int32 setting
+//   PC(id, name, min, max, default)  float, written by calibration, read-only over USB
+//
+// Rows must stay sorted by id (checked at compile time). Never reuse an id for
+// a different meaning: ids are stored in flash and used by the configurator.
+// The C++ identifier of a parameter is its name with '.' replaced by '_'.
+
+// ---- Steering ---------------------------------------------------------------
+PF(0x0100, steer, range_deg,        180.0f, 900.0f, 540.0f)   // lock to lock
+PI(0x0101, steer, invert,           0, 1, 0)                  // flips reported angle
+PF(0x0102, steer, linearity,        0.3f, 3.0f, 1.0f)         // exponent, 1 = linear, >1 softer around centre
+
+// ---- Force feedback -----------------------------------------------------------
+PF(0x0200, ffb, torque_limit_nm,    0.0f, 12.0f, 2.0f)        // hard cap on commanded torque
+PF(0x0201, ffb, gain,               0.0f, 2.0f, 1.0f)         // master gain on game forces
+PF(0x0202, ffb, damper,             0.0f, 1.0f, 0.05f)        // 1 = torque limit at 360 deg/s
+PF(0x0203, ffb, friction,           0.0f, 1.0f, 0.0f)         // fraction of torque limit
+PF(0x0204, ffb, inertia,            0.0f, 1.0f, 0.0f)         // 1 = torque limit at 10000 deg/s^2
+PF(0x0205, ffb, spring,             0.0f, 1.0f, 0.15f)        // 1 = torque limit at 90 deg from centre
+PI(0x0206, ffb, spring_always,      0, 1, 0)                  // 0 = spring only while no game sends forces
+PF(0x0207, ffb, filter_hz,          5.0f, 500.0f, 150.0f)     // low pass on game forces
+PF(0x0208, ffb, min_force,          0.0f, 0.3f, 0.0f)         // lifts small game forces, fraction of torque limit
+PF(0x0209, ffb, linearity,          0.3f, 3.0f, 1.0f)         // exponent on game force, 1 = linear
+PF(0x020A, ffb, bumpstop_nm_deg,    0.0f, 2.0f, 0.3f)         // stiffness past the end of the range
+PF(0x020B, ffb, bumpstop_damper,    0.0f, 1.0f, 0.2f)         // like ffb.damper, only past the end
+PF(0x020C, ffb, slew_nm_s,          10.0f, 5000.0f, 1000.0f)  // max torque change per second
+PI(0x020D, ffb, invert,             0, 1, 0)                  // flips game forces only
+PF(0x020E, ffb, gain_constant,      0.0f, 2.0f, 1.0f)
+PF(0x020F, ffb, gain_periodic,      0.0f, 2.0f, 1.0f)
+PF(0x0210, ffb, gain_spring,        0.0f, 2.0f, 1.0f)
+PF(0x0211, ffb, gain_damper,        0.0f, 2.0f, 1.0f)
+PF(0x0212, ffb, gain_friction,      0.0f, 2.0f, 1.0f)
+PF(0x0213, ffb, gain_inertia,       0.0f, 2.0f, 1.0f)
+PI(0x0214, ffb, game_timeout_ms,    0, 60000, 5000)           // constant force dropped if the game goes silent; 0 = never
+
+// ---- Pedals: 0x20 ids per axis (throttle, brake, clutch, handbrake) -------------
+// raw values are 0..65535. raw_min > raw_max inverts the axis.
+// vibration is used on throttle (motor A) and brake (motor B) only.
+// mode 0 = position (raw_min..raw_max), 1 = force (raw_min + max_force_kg * counts_per_kg)
+#define PEDAL(base, grp, rmin, rmax, kind)                                        \
+  PF(base + 0x00, grp, raw_min,        0.0f, 65535.0f, rmin)                      \
+  PF(base + 0x01, grp, raw_max,        0.0f, 65535.0f, rmax)                      \
+  PF(base + 0x02, grp, deadzone_low,   0.0f, 0.5f, 0.02f)                         \
+  PF(base + 0x03, grp, deadzone_high,  0.0f, 0.5f, 0.02f)                         \
+  PF(base + 0x04, grp, curve_0,        0.0f, 1.0f, 0.0f)                          \
+  PF(base + 0x05, grp, curve_25,       0.0f, 1.0f, 0.25f)                         \
+  PF(base + 0x06, grp, curve_50,       0.0f, 1.0f, 0.5f)                          \
+  PF(base + 0x07, grp, curve_75,       0.0f, 1.0f, 0.75f)                         \
+  PF(base + 0x08, grp, curve_100,      0.0f, 1.0f, 1.0f)                          \
+  PI(base + 0x09, grp, mode,           0, 1, kind)                                \
+  PF(base + 0x0A, grp, max_force_kg,   1.0f, 200.0f, 40.0f)                       \
+  PF(base + 0x0B, grp, counts_per_kg,  -65535.0f, 65535.0f, 500.0f)               \
+  PF(base + 0x0C, grp, filter_hz,      5.0f, 500.0f, 100.0f)                      \
+  PF(base + 0x0D, grp, vibration,      0.0f, 1.0f, 0.5f)
+PEDAL(0x0300, throttle,  6000.0f, 59000.0f, 0)
+PEDAL(0x0320, brake,     6000.0f, 59000.0f, 1)
+PEDAL(0x0340, clutch,    6000.0f, 59000.0f, 0)
+PEDAL(0x0360, handbrake, 0.0f,    65535.0f, 0)
+#undef PEDAL
+
+// ---- Wheel inputs: one action per physical input (see Action in protocol.h) ------
+PI(0x0400, input, btn1,             0, 255, 1)
+PI(0x0401, input, btn2,             0, 255, 2)
+PI(0x0402, input, btn3,             0, 255, 3)
+PI(0x0403, input, btn4,             0, 255, 4)
+PI(0x0404, input, btn5,             0, 255, 5)
+PI(0x0405, input, btn6,             0, 255, 6)
+PI(0x0406, input, btn7,             0, 255, 7)
+PI(0x0407, input, btn8,             0, 255, 8)
+PI(0x0408, input, btn9,             0, 255, 9)
+PI(0x0409, input, btn10,            0, 255, 10)
+PI(0x040A, input, btn11,            0, 255, 11)
+PI(0x040B, input, btn12,            0, 255, 12)               // spare: the wheel has 11 buttons
+PI(0x040C, input, paddle_left,      0, 255, 13)
+PI(0x040D, input, paddle_right,     0, 255, 14)
+PI(0x040E, input, enc1_cw,          0, 255, 15)               // TC
+PI(0x040F, input, enc1_ccw,         0, 255, 16)
+PI(0x0410, input, enc1_push,        0, 255, 17)
+PI(0x0411, input, enc2_cw,          0, 255, 65)               // FFB: force up
+PI(0x0412, input, enc2_ccw,         0, 255, 66)               // FFB: force down
+PI(0x0413, input, enc2_push,        0, 255, 67)               // next display page
+PI(0x0414, input, enc3_cw,          0, 255, 18)               // ABS
+PI(0x0415, input, enc3_ccw,         0, 255, 19)
+PI(0x0416, input, enc3_push,        0, 255, 20)
+PI(0x0417, input, enc4_cw,          0, 255, 21)
+PI(0x0418, input, enc4_ccw,         0, 255, 22)
+PI(0x0419, input, enc4_push,        0, 255, 23)
+PI(0x0440, input, encoder_pulse_ms, 10, 200, 30)              // how long a detent holds its button
+PI(0x0441, input, encoder_edges,    1, 4, 4)                  // quadrature edges per detent
+PI(0x0442, input, debounce_ms,      0, 50, 5)
+
+// ---- Display and rev lights -----------------------------------------------------
+PI(0x0500, display, page,           0, 3, 0)
+PI(0x0501, display, brightness,     0, 100, 80)
+PF(0x0502, leds, brightness,        0.0f, 1.0f, 0.5f)
+PF(0x0503, leds, start,             0.0f, 1.0f, 0.70f)        // fraction of max rpm that lights the first LED
+PF(0x0504, leds, blink,             0.0f, 1.0f, 0.97f)        // all LEDs blink from here
+
+// ---- Motor and power stage --------------------------------------------------------
+PI(0x0600, motor, enable,           0, 1, 0)                  // 0 = power stage never switches on
+PF(0x0601, motor, torque_constant,  0.05f, 5.0f, 1.0f)        // N*m per A of q current
+PF(0x0602, motor, current_limit,    0.5f, 25.0f, 8.0f)        // A
+PI(0x0603, motor, pole_pairs,       1, 50, 15)
+PI(0x0604, motor, encoder_cpr,      256, 65536, 4096)         // counts per turn, after x4
+PF(0x0605, motor, cal_current,      0.5f, 10.0f, 4.0f)        // A used for calibration and start-up alignment
+PF(0x0606, motor, bandwidth,        200.0f, 4000.0f, 1000.0f) // current loop, rad/s
+PF(0x0607, motor, vbus_min,         10.0f, 50.0f, 18.0f)
+PF(0x0608, motor, vbus_max,         12.0f, 56.0f, 30.0f)      // power stage trips above this
+PF(0x0609, motor, brake_from_v,     12.0f, 56.0f, 26.0f)      // brake resistor starts here
+PF(0x060A, motor, brake_full_v,     12.0f, 56.0f, 28.0f)      // and is at full duty here
+PF(0x060B, motor, vbus_divider,     11.0f, 19.0f, 11.0f)      // 11 on 24 V boards, 19 on 56 V boards
+PF(0x060C, motor, temp_max,         40.0f, 100.0f, 80.0f)     // degC on the power stage
+PF(0x060D, motor, overspeed_dps,    300.0f, 3000.0f, 1500.0f)
+PI(0x060E, motor, require_wheel,    0, 1, 1)                  // 0 only for bench tests: torque without the wheel attached
+
+// ---- Results of motor calibration and centring --------------------------------------
+PC(0x0700, cal, valid,              0.0f, 1.0f, 0.0f)
+PC(0x0701, cal, direction,          -1.0f, 1.0f, 1.0f)        // encoder sign against electrical angle
+PC(0x0702, cal, elec_offset,        -7.0f, 7.0f, 0.0f)        // rad, electrical angle at the encoder index
+PC(0x0703, cal, resistance,         0.0f, 10.0f, 0.0f)        // ohm, phase to neutral
+PC(0x0704, cal, inductance,         0.0f, 0.1f, 0.0f)         // henry
+PC(0x0705, cal, center_deg,         -180.0f, 180.0f, 0.0f)    // wheel centre, from the encoder index
+
+// ---- Free slots for the configurator (pedal type, face, size, colours...) -------------
+PI(0x0800, ui, slot0,  -2147483647, 2147483647, 0)
+PI(0x0801, ui, slot1,  -2147483647, 2147483647, 0)
+PI(0x0802, ui, slot2,  -2147483647, 2147483647, 0)
+PI(0x0803, ui, slot3,  -2147483647, 2147483647, 0)
+PI(0x0804, ui, slot4,  -2147483647, 2147483647, 0)
+PI(0x0805, ui, slot5,  -2147483647, 2147483647, 0)
+PI(0x0806, ui, slot6,  -2147483647, 2147483647, 0)
+PI(0x0807, ui, slot7,  -2147483647, 2147483647, 0)
