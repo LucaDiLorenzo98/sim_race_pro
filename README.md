@@ -10,6 +10,10 @@ motors, and exposes the whole rig to Windows as a virtual Xbox 360 controller.
 > This is the software half of the project. The hardware (frame, wheel, pedals,
 > wiring) is the SimRacePro DIY build — see [Hardware](#hardware) below.
 
+> **Version 2 is in development.** The firmware for the new direct drive base is in
+> [`firmware-v2`](firmware-v2/README.md); it has not run on real hardware yet. Everything
+> below describes version 3.2.0 of the software for the original rig.
+
 ---
 
 ## Table of contents

@@ -87,7 +87,7 @@ Ranges, defaults and comments are in `params.def`. Types are `float` (IEEE 754, 
 | `0x0400` + input | `input` | one action per physical input |
 | `0x0440` | `input` | encoder pulse length, edges per detent, debounce |
 | `0x0500` | `display`, `leds` | page, brightness, rev light thresholds |
-| `0x0600` | `motor` | enable, torque constant, current and voltage limits, encoder resolution |
+| `0x0600` | `motor` | enable, torque constant, current and voltage limits, encoder resolution. Pole pairs and resolution can only change while the motor is off, and doing so discards the calibration |
 | `0x0700` | `cal` | calibration results, read-only |
 | `0x0800` | `ui` | 8 free `int32` slots the firmware ignores, for example pedal type and face |
 
@@ -95,6 +95,7 @@ Ranges, defaults and comments are in `params.def`. Types are `float` (IEEE 754, 
 - **Brake in kg:** with `mode` = 1 full travel is `raw_min + max_force_kg * counts_per_kg`, and `raw_max`
   is ignored. To find `counts_per_kg`, compare `Live.axis_raw` with and without a known weight.
 - **Handbrake:** pin PB2 has no analogue function on this processor, so the raw value is only 0 or 65535.
+- **Vibration:** used on `throttle` (motor A) and `brake` (motor B); ignored on the other two.
 
 ### Input actions
 
@@ -107,6 +108,8 @@ Ranges, defaults and comments are in `params.def`. Types are `float` (IEEE 754, 
 | 65, 66 | force feedback gain +5%, -5% |
 | 67, 68 | next, previous display page |
 | 69 | torque off / on |
+
+Values that are not listed do nothing.
 
 Inputs in order, which is both the bit in `Live.inputs` and the offset from `0x0400`: buttons 1..12
 (0..11), left paddle (12), right paddle (13), then clockwise, counter-clockwise and push for encoder 1
@@ -124,9 +127,12 @@ Inputs in order, which is both the bit in `Live.inputs` and the offset from `0x0
 | 9 | run a vibration motor for one second | 0 = A, 1 = B |
 | 10 / 11 | restart / restart in DFU mode for a firmware update | – |
 
+Aborting a calibration leaves the torque off (`LIVE_USER_STOP`) until action 3.
+
 Before action 5 the configurator must warn the user: **the wheel turns by itself, about one turn each
 way.** Hands off, cables clear, wheel straight at the start. Progress is in `Live.cal_progress`; it is
-finished when `Live.state` leaves `Calibrating`. The result is not stored until `Save`.
+finished when `Live.state` leaves `Calibrating`; look at `Live.faults` for the outcome. The position
+at the start becomes the wheel centre. The result is not stored until `Save`.
 
 ## Conventions
 
@@ -134,5 +140,7 @@ finished when `Live.state` leaves `Calibrating`. The result is not stored until 
 - `Live.angle_cdeg` is relative to the position at power-on until `LIVE_INDEX_FOUND` is set. The
   encoder index passes at the latest after one full turn. The board assumes the wheel was
   within half a turn of centre at power-on.
-- Faults switch the torque off. Undervoltage (the emergency stop removes the motor supply) clears by
-  itself when the supply returns; the others need action 4.
+- Faults switch the torque off and need action 4. Undervoltage clears by itself, but if the supply
+  went away while the motor was on (emergency stop), the torque stays off with `LIVE_USER_STOP` set
+  until action 3. If the board itself is powered from the motor supply, the emergency stop also
+  switches the board off, and the USB device disappears until the supply is back.

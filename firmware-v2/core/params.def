@@ -39,8 +39,9 @@ PI(0x0214, ffb, game_timeout_ms,    0, 60000, 5000)           // constant force 
 
 // ---- Pedals: 0x20 ids per axis (throttle, brake, clutch, handbrake) -------------
 // raw values are 0..65535. raw_min > raw_max inverts the axis.
+// vibration is used on throttle (motor A) and brake (motor B) only.
 // mode 0 = position (raw_min..raw_max), 1 = force (raw_min + max_force_kg * counts_per_kg)
-#define PEDAL(base, grp, rmin, rmax, mode)                                        \
+#define PEDAL(base, grp, rmin, rmax, kind)                                        \
   PF(base + 0x00, grp, raw_min,        0.0f, 65535.0f, rmin)                      \
   PF(base + 0x01, grp, raw_max,        0.0f, 65535.0f, rmax)                      \
   PF(base + 0x02, grp, deadzone_low,   0.0f, 0.5f, 0.02f)                         \
@@ -50,7 +51,7 @@ PI(0x0214, ffb, game_timeout_ms,    0, 60000, 5000)           // constant force 
   PF(base + 0x06, grp, curve_50,       0.0f, 1.0f, 0.5f)                          \
   PF(base + 0x07, grp, curve_75,       0.0f, 1.0f, 0.75f)                         \
   PF(base + 0x08, grp, curve_100,      0.0f, 1.0f, 1.0f)                          \
-  PI(base + 0x09, grp, mode,           0, 1, mode)                                \
+  PI(base + 0x09, grp, mode,           0, 1, kind)                                \
   PF(base + 0x0A, grp, max_force_kg,   1.0f, 200.0f, 40.0f)                       \
   PF(base + 0x0B, grp, counts_per_kg,  -65535.0f, 65535.0f, 500.0f)               \
   PF(base + 0x0C, grp, filter_hz,      5.0f, 500.0f, 100.0f)                      \
@@ -110,7 +111,8 @@ PF(0x0609, motor, brake_from_v,     12.0f, 56.0f, 26.0f)      // brake resistor 
 PF(0x060A, motor, brake_full_v,     12.0f, 56.0f, 28.0f)      // and is at full duty here
 PF(0x060B, motor, vbus_divider,     11.0f, 19.0f, 11.0f)      // 11 on 24 V boards, 19 on 56 V boards
 PF(0x060C, motor, temp_max,         40.0f, 100.0f, 80.0f)     // degC on the power stage
-PF(0x060D, motor, overspeed_dps,    300.0f, 3000.0f, 1800.0f)
+PF(0x060D, motor, overspeed_dps,    300.0f, 3000.0f, 1500.0f)
+PI(0x060E, motor, require_wheel,    0, 1, 1)                  // 0 only for bench tests: torque without the wheel attached
 
 // ---- Results of motor calibration and centring --------------------------------------
 PC(0x0700, cal, valid,              0.0f, 1.0f, 0.0f)

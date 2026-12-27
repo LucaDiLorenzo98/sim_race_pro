@@ -161,6 +161,9 @@ constexpr size_t PARAM_VALUES_PER_FRAME = PAYLOAD_SIZE / 6;
 union ParamValue {
   float f;
   int32_t i;
+  ParamValue() = default;
+  constexpr explicit ParamValue(float x) : f(x) {}
+  constexpr explicit ParamValue(int32_t x) : i(x) {}
 };
 struct ParamEntry {
   uint16_t id;
