@@ -34,47 +34,58 @@ void rev_lights(const Telemetry& t, bool fresh, const Params& p, uint32_t now_ms
 
 namespace {
 
-enum class Kind : uint8_t { Number, Bar, Gear, LapTime, Delta, Tenths };
+enum class Kind : uint8_t { Number, Bar, Gear, LapTime, Signed, Tenths };
 
 struct Field {
   uint8_t page;       // bit mask of pages
-  const char* name;   // component name in the display project (docs/DISPLAY.md)
+  const char* name;   // component name in the display project (docs/HARDWARE.md)
   Kind kind;
+  bool optional;      // not sent while it has never been other than zero
   int32_t (*value)(const Telemetry&, const DashStatus&);
 };
 
-constexpr uint8_t RACE = 1, TIMES = 2, CAR = 4, BASE = 8;
+constexpr uint8_t RACE = 1, CAR = 2, PEDALS = 4, FORCE = 8;
 
 constexpr Field FIELDS[] = {
-    {RACE | TIMES, "tGear", Kind::Gear, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.gear; }},
-    {RACE | TIMES, "nSpeed", Kind::Number, [](const Telemetry& t, const DashStatus&) -> int32_t { return (t.speed_dkmh + 5) / 10; }},
-    {RACE | TIMES, "jRpm", Kind::Bar, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.rpm_max ? iclamp(int32_t(t.rpm) * 100 / t.rpm_max, 0, 100) : 0; }},
-    {RACE, "nRpm", Kind::Number, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.rpm / 10 * 10; }},
-    {RACE | TIMES, "tDelta", Kind::Delta, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.delta_ms / 10; }},
-    {RACE | TIMES, "tLap", Kind::LapTime, [](const Telemetry& t, const DashStatus&) -> int32_t { return int32_t(t.lap_ms / 100 * 100); }},
-    {TIMES, "tLast", Kind::LapTime, [](const Telemetry& t, const DashStatus&) -> int32_t { return int32_t(t.last_ms); }},
-    {TIMES, "tBest", Kind::LapTime, [](const Telemetry& t, const DashStatus&) -> int32_t { return int32_t(t.best_ms); }},
-    {RACE | TIMES, "nPos", Kind::Number, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.position; }},
-    {TIMES, "nCars", Kind::Number, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.cars; }},
-    {RACE | TIMES, "nLapNo", Kind::Number, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.lap; }},
-    {TIMES, "nLaps", Kind::Number, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.laps; }},
-    {RACE | CAR, "tFuel", Kind::Tenths, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.fuel_dl; }},
-    {RACE | CAR, "tFuelLaps", Kind::Tenths, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.fuel_laps_d; }},
-    {RACE | CAR, "nTc", Kind::Number, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.tc_level; }},
-    {RACE | CAR, "nAbs", Kind::Number, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.abs_level; }},
-    {CAR, "tBias", Kind::Tenths, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.brake_bias_d; }},
-    {CAR, "nTyreFL", Kind::Number, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.tyre_c[0]; }},
-    {CAR, "nTyreFR", Kind::Number, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.tyre_c[1]; }},
-    {CAR, "nTyreRL", Kind::Number, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.tyre_c[2]; }},
-    {CAR, "nTyreRR", Kind::Number, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.tyre_c[3]; }},
-    {BASE, "nAngle", Kind::Number, [](const Telemetry&, const DashStatus& s) -> int32_t { return int32_t(s.angle_deg + (s.angle_deg < 0 ? -0.5f : 0.5f)); }},
-    {BASE, "tTorque", Kind::Tenths, [](const Telemetry&, const DashStatus& s) -> int32_t { return int32_t(s.torque_nm * 10.0f); }},
-    {RACE | BASE, "nGain", Kind::Number, [](const Telemetry&, const DashStatus& s) -> int32_t { return s.gain_pct; }},
-    {BASE, "jThrottle", Kind::Bar, [](const Telemetry&, const DashStatus& s) -> int32_t { return s.axis[0] * 100 / 65535; }},
-    {BASE, "jBrake", Kind::Bar, [](const Telemetry&, const DashStatus& s) -> int32_t { return s.axis[1] * 100 / 65535; }},
-    {BASE, "jClutch", Kind::Bar, [](const Telemetry&, const DashStatus& s) -> int32_t { return s.axis[2] * 100 / 65535; }},
-    {BASE, "nState", Kind::Number, [](const Telemetry&, const DashStatus& s) -> int32_t { return int32_t(s.state); }},
-    {RACE | TIMES | CAR | BASE, "nFault", Kind::Number, [](const Telemetry&, const DashStatus& s) -> int32_t { return int32_t(s.faults); }},
+    {RACE | CAR, "nLive", Kind::Number, false, [](const Telemetry&, const DashStatus& s) -> int32_t { return s.live; }},
+    {RACE | CAR, "tGear", Kind::Gear, false, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.gear; }},
+    {RACE | CAR, "nSpeed", Kind::Number, false, [](const Telemetry& t, const DashStatus&) -> int32_t { return (t.speed_dkmh + 5) / 10; }},
+    {RACE | CAR, "nRpm", Kind::Number, false, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.rpm / 10 * 10; }},
+    {RACE | CAR, "jRpm", Kind::Bar, false, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.rpm_max ? iclamp(int32_t(t.rpm) * 100 / t.rpm_max, 0, 100) : 0; }},
+    {RACE, "jThrottle", Kind::Bar, false, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.throttle * 100 / 255; }},
+    {RACE, "jBrake", Kind::Bar, false, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.brake * 100 / 255; }},
+    {RACE, "nAbs", Kind::Number, false, [](const Telemetry& t, const DashStatus&) -> int32_t { return (t.flags & TEL_ABS) ? 1 : 0; }},
+    {RACE, "nTc", Kind::Number, false, [](const Telemetry& t, const DashStatus&) -> int32_t { return (t.flags & TEL_TC) ? 1 : 0; }},
+    {CAR, "nRpmMax", Kind::Number, false, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.rpm_max; }},
+    {CAR, "tLatG", Kind::Signed, false, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.lat_g_cg; }},
+    {PEDALS, "jThrottle", Kind::Bar, false, [](const Telemetry&, const DashStatus& s) -> int32_t { return s.axis[0] * 100 / 65535; }},
+    {PEDALS, "nThrottle", Kind::Number, false, [](const Telemetry&, const DashStatus& s) -> int32_t { return s.axis[0] * 100 / 65535; }},
+    {PEDALS, "jBrake", Kind::Bar, false, [](const Telemetry&, const DashStatus& s) -> int32_t { return s.axis[1] * 100 / 65535; }},
+    {PEDALS, "nBrake", Kind::Number, false, [](const Telemetry&, const DashStatus& s) -> int32_t { return s.axis[1] * 100 / 65535; }},
+    {PEDALS, "jClutch", Kind::Bar, false, [](const Telemetry&, const DashStatus& s) -> int32_t { return s.axis[2] * 100 / 65535; }},
+    {PEDALS, "nClutch", Kind::Number, false, [](const Telemetry&, const DashStatus& s) -> int32_t { return s.axis[2] * 100 / 65535; }},
+    {FORCE, "tTorque", Kind::Tenths, false, [](const Telemetry&, const DashStatus& s) -> int32_t { return int32_t(s.torque_nm * 10.0f); }},
+    {FORCE, "jTorque", Kind::Bar, false, [](const Telemetry&, const DashStatus& s) -> int32_t { return s.limit_nm > 0 ? iclamp(int32_t(50.0f + s.torque_nm / s.limit_nm * 50.0f), 0, 100) : 50; }},
+    {FORCE, "nGain", Kind::Number, false, [](const Telemetry&, const DashStatus& s) -> int32_t { return s.gain_pct; }},
+    {FORCE, "tLimit", Kind::Tenths, false, [](const Telemetry&, const DashStatus& s) -> int32_t { return int32_t(s.limit_nm * 10.0f + 0.5f); }},
+    {FORCE, "nRange", Kind::Number, false, [](const Telemetry&, const DashStatus& s) -> int32_t { return int32_t(s.range_deg + 0.5f); }},
+    {RACE | CAR | FORCE, "nAngle", Kind::Number, false, [](const Telemetry&, const DashStatus& s) -> int32_t { return int32_t(s.angle_deg + (s.angle_deg < 0 ? -0.5f : 0.5f)); }},
+    {FORCE, "nState", Kind::Number, false, [](const Telemetry&, const DashStatus& s) -> int32_t { return int32_t(s.state); }},
+    {RACE | CAR | PEDALS | FORCE, "nFault", Kind::Number, false, [](const Telemetry&, const DashStatus& s) -> int32_t { return int32_t(s.faults); }},
+    // Sent only once the PC provides them.
+    {RACE, "tDelta", Kind::Signed, true, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.delta_ms / 10; }},
+    {RACE, "tLap", Kind::LapTime, true, [](const Telemetry& t, const DashStatus&) -> int32_t { return int32_t(t.lap_ms / 100 * 100); }},
+    {RACE, "nPos", Kind::Number, true, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.position; }},
+    {RACE, "nLapNo", Kind::Number, true, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.lap; }},
+    {CAR, "tLast", Kind::LapTime, true, [](const Telemetry& t, const DashStatus&) -> int32_t { return int32_t(t.last_ms); }},
+    {CAR, "tBest", Kind::LapTime, true, [](const Telemetry& t, const DashStatus&) -> int32_t { return int32_t(t.best_ms); }},
+    {CAR, "tFuel", Kind::Tenths, true, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.fuel_dl; }},
+    {CAR, "tFuelLaps", Kind::Tenths, true, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.fuel_laps_d; }},
+    {CAR, "tBias", Kind::Tenths, true, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.brake_bias_d; }},
+    {CAR, "nTyreFL", Kind::Number, true, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.tyre_c[0]; }},
+    {CAR, "nTyreFR", Kind::Number, true, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.tyre_c[1]; }},
+    {CAR, "nTyreRL", Kind::Number, true, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.tyre_c[2]; }},
+    {CAR, "nTyreRR", Kind::Number, true, [](const Telemetry& t, const DashStatus&) -> int32_t { return t.tyre_c[3]; }},
 };
 constexpr int FIELD_COUNT = sizeof(FIELDS) / sizeof(FIELDS[0]);
 constexpr size_t COMMAND_MAX = 40;
@@ -95,7 +106,7 @@ int format(const Field& f, int32_t v, char* out) {
       if (v <= 0) return std::snprintf(out, COMMAND_MAX, "%s.txt=\"-:--.---\"", name);
       return std::snprintf(out, COMMAND_MAX, "%s.txt=\"%lu:%02lu.%03lu\"", name, u / 60000,
                            u / 1000 % 60, u % 1000);
-    case Kind::Delta:
+    case Kind::Signed:
       return std::snprintf(out, COMMAND_MAX, "%s.txt=\"%s%lu.%02lu\"", name, v < 0 ? "-" : "+",
                            u / 100, u % 100);
     case Kind::Tenths:
@@ -144,7 +155,7 @@ size_t Display::update(const Telemetry& t, bool fresh, const DashStatus& s, cons
     const int n = (next_ + k) % FIELD_COUNT;
     if (!(FIELDS[n].page & (1u << page_))) continue;
     const int32_t v = FIELDS[n].value(shown, s);
-    if (valid_[n] && sent_[n] == v) continue;
+    if (valid_[n] ? sent_[n] == v : FIELDS[n].optional && v == 0) continue;
     if (!send(text, format(FIELDS[n], v, text))) {
       next_ = n;
       break;

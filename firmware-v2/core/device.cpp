@@ -327,6 +327,9 @@ size_t Device::display(char* out, size_t max) {
   s.angle_deg = angle_;
   s.torque_nm = torque_;
   s.gain_pct = static_cast<int>(params_.f(P_ffb_gain) * 100.0f + 0.5f);
+  s.limit_nm = params_.f(P_ffb_torque_limit_nm);
+  s.range_deg = params_.f(P_steer_range_deg);
+  s.live = telemetry_fresh(now_ms_);
   std::memcpy(s.axis, axis_out_, sizeof(s.axis));
   s.state = state_;
   s.faults = faults();

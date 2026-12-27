@@ -59,9 +59,19 @@ only values that change; the pages have to be drawn in the Nextion Editor with t
 
 | Page | Components |
 |---|---|
-| 0, race | `tGear` `nSpeed` `jRpm` `nRpm` `tDelta` `tLap` `nPos` `nLapNo` `tFuel` `tFuelLaps` `nTc` `nAbs` `nGain` `nFault` |
-| 1, times | `tGear` `nSpeed` `jRpm` `tDelta` `tLap` `tLast` `tBest` `nPos` `nCars` `nLapNo` `nLaps` `nFault` |
-| 2, car | `tFuel` `tFuelLaps` `nTc` `nAbs` `tBias` `nTyreFL` `nTyreFR` `nTyreRL` `nTyreRR` `nFault` |
-| 3, base | `nAngle` `tTorque` `nGain` `jThrottle` `jBrake` `jClutch` `nState` `nFault` |
+| 0, race | `nLive` `tGear` `nSpeed` `nRpm` `jRpm` `jThrottle` `jBrake` `nAbs` `nTc` `nAngle` `nFault` |
+| 1, car | `nLive` `nSpeed` `nRpm` `nRpmMax` `jRpm` `tGear` `tLatG` `nAngle` `nFault` |
+| 2, pedals | `jThrottle` `nThrottle` `jBrake` `nBrake` `jClutch` `nClutch` `nFault` |
+| 3, force | `tTorque` `jTorque` `nGain` `tLimit` `nRange` `nAngle` `nState` `nFault` |
+
+`nLive` is 1 while a game sends data; at 0 the page can show a waiting message. `nAbs` and `nTc` are
+1 while the system intervenes. `jTorque` is 50 at zero torque.
+
+These are sent only once the PC provides them, which the configurator does not do yet:
+
+| Page | Components |
+|---|---|
+| 0, race | `tDelta` `tLap` `nPos` `nLapNo` |
+| 1, car | `tLast` `tBest` `tFuel` `tFuelLaps` `tBias` `nTyreFL` `nTyreFR` `nTyreRL` `nTyreRR` |
 
 A component that is missing from the page only makes the display ignore that command.

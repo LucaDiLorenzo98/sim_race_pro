@@ -9,6 +9,9 @@ struct DashStatus {
   float angle_deg = 0;
   float torque_nm = 0;
   int gain_pct = 0;
+  float limit_nm = 0;
+  float range_deg = 0;
+  bool live = false;  // a game is sending telemetry
   uint16_t axis[4] = {};
   State state = State::Boot;
   uint32_t faults = 0;

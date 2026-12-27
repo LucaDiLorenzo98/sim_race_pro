@@ -154,4 +154,37 @@ TEST(display_sends_only_changes) {
   while ((n = d.update(t, true, s, p, buf, 64)) != 0) all.append(buf, n);
   CHECK(all.find("nSpeed.val=123") != std::string::npos);
   CHECK(all.find("nFault.val=0") != std::string::npos);
+  CHECK(all.find("nPos") == std::string::npos);  // the PC sends no position
+}
+
+TEST(display_pages_show_their_values) {
+  Params p;
+  Display d;
+  Telemetry t{};
+  DashStatus s;
+  s.limit_nm = 4;
+  s.torque_nm = -2;
+  s.axis[1] = 65535;
+  s.live = true;
+  t.lat_g_cg = -85;
+  t.flags = TEL_ABS;
+  t.last_ms = 90000;
+  auto page = [&](int n) {
+    p.put_i(P_display_page, n);
+    char buf[2048];
+    return std::string(buf, d.update(t, true, s, p, buf, sizeof(buf)));
+  };
+  auto has = [](const std::string& all, const char* text) {
+    return all.find(std::string(text) + "\xFF") != std::string::npos;
+  };
+  const std::string race = page(0), car = page(1), pedals = page(2), force = page(3);
+  CHECK(has(race, "nLive.val=1") && has(race, "nAbs.val=1") && has(race, "nTc.val=0"));
+  CHECK(has(car, "tLatG.txt=\"-0.85\"") && has(car, "tLast.txt=\"1:30.000\""));
+  CHECK(has(pedals, "jBrake.val=100") && has(pedals, "nBrake.val=100"));
+  CHECK(has(force, "tTorque.txt=\"-2.0\"") && has(force, "jTorque.val=25"));
+  CHECK(has(force, "tLimit.txt=\"4.0\""));
+  // A value the PC used to send goes back to empty.
+  page(1);
+  t.last_ms = 0;
+  CHECK(has(page(1), "tLast.txt=\"-:--.---\""));
 }

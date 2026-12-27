@@ -86,7 +86,7 @@ Ranges, defaults and comments are in `params.def`. Types are `float` (IEEE 754, 
 | `0x0300` + `0x20`·axis | `throttle`, `brake`, `clutch`, `handbrake` | raw minimum and maximum, dead zones, 5-point curve, force mode, vibration |
 | `0x0400` + input | `input` | one action per physical input |
 | `0x0440` | `input` | encoder pulse length, edges per detent, debounce |
-| `0x0500` | `display`, `leds` | page, brightness, rev light thresholds |
+| `0x0500` | `display`, `leds` | page (0 race, 1 car, 2 pedals, 3 force), brightness, rev light thresholds |
 | `0x0600` | `motor` | enable, torque constant, current and voltage limits, encoder resolution. Pole pairs and resolution can only change while the motor is off, and doing so discards the calibration |
 | `0x0700` | `cal` | calibration results, read-only |
 | `0x0800` | `ui` | 8 free `int32` slots the firmware ignores, for example pedal type and face |
